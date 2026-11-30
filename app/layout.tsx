@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Caveat } from "next/font/google";
+import ClickSounds from "./components/ClickSounds";
 import Loader, { LOADER_SEEN_SCRIPT } from "./components/Loader";
 import "./globals.css";
 
@@ -35,6 +36,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="min-h-full flex flex-col">
         <Loader />
+        <ClickSounds />
         {children}
       </body>
     </html>

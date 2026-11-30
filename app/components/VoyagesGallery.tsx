@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import Image from "next/image";
 import gsap from "gsap";
 import { GALLERY_SIZE, voyages } from "../content/voyages";
+import { playClick } from "./sound";
 
 /** Échelle de la toile par rapport à la maquette (les textes, eux, gardent leur taille). */
 const SCALE = 0.7;
@@ -36,8 +37,8 @@ const WIDTH = GALLERY_SIZE.width * SCALE;
 const HEIGHT = GALLERY_SIZE.height * SCALE;
 
 export type GalleryApi = {
-  /** La photo la plus proche du centre de l'écran : son index et sa position à l'écran. */
-  focus(): { index: number; rect: DOMRect; src: string } | null;
+  /** Une photo (par défaut la plus proche du centre de l'écran) : son index et sa position. */
+  focus(index?: number): { index: number; rect: DOMRect; src: string } | null;
 };
 
 /**
@@ -49,11 +50,18 @@ export type GalleryApi = {
 export default function VoyagesGallery({
   focusIndex,
   apiRef,
+  onOpen,
 }: {
   /** Photo sur laquelle centrer la toile à l'arrivée (celle qu'on regardait en défilement). */
   focusIndex: number;
   apiRef: RefObject<GalleryApi | null>;
+  /** Clic sur une photo : l'ouvrir dans le défilement. */
+  onOpen: (index: number) => void;
 }) {
+  const openRef = useRef(onOpen);
+  useEffect(() => {
+    openRef.current = onOpen;
+  }, [onOpen]);
   const viewport = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
   const images = useRef<(HTMLImageElement | null)[]>([]);
@@ -96,7 +104,9 @@ export default function VoyagesGallery({
     setX(pos.x);
     setY(pos.y);
 
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduce = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
     const tick = () => {
       const k = reduce ? 1 : 1 - Math.pow(1 - SMOOTH, gsap.ticker.deltaRatio());
       pos.x += (target.x - pos.x) * k;
@@ -108,18 +118,31 @@ export default function VoyagesGallery({
 
     // Glisser (souris, doigt, stylet).
     let drag: { x: number; y: number; tx: number; ty: number } | null = null;
+    /** Photo sous le pointeur au début du geste : s'il ne bouge (presque) pas, c'est un clic. */
+    let pressed: number | null = null;
     let vel = { x: 0, y: 0 };
     let last = { x: 0, y: 0, t: 0 };
     const onDown = (e: PointerEvent) => {
       if (e.button !== 0) return;
       drag = { x: e.clientX, y: e.clientY, tx: target.x, ty: target.y };
+      const photo = (e.target as Element).closest<HTMLElement>(
+        "[data-gallery-photo]",
+      );
+      pressed = photo ? Number(photo.dataset.index) : null;
       last = { x: e.clientX, y: e.clientY, t: performance.now() };
       vel = { x: 0, y: 0 };
-      view.setPointerCapture(e.pointerId);
+      try {
+        view.setPointerCapture(e.pointerId);
+      } catch {
+        // Pointeur déjà relâché : le glisser se terminera au prochain mouvement.
+      }
       setDragging(true);
     };
     const onMove = (e: PointerEvent) => {
       if (!drag) return;
+      // Bouton relâché sans qu'on reçoive le « pointerup » (hors de la fenêtre, partage
+      // d'écran…) : on termine le glisser au lieu de laisser la toile suivre la souris.
+      if (e.pointerType === "mouse" && e.buttons === 0) return onUp(e);
       const now = performance.now();
       const dt = Math.max(1, now - last.t);
       // Vitesse lissée du geste, en px par image (~16 ms).
@@ -131,16 +154,23 @@ export default function VoyagesGallery({
       fit();
       setExplored(true);
     };
-    const onUp = () => {
+    const onUp = (e: PointerEvent) => {
       if (!drag) return;
+      const moved = Math.hypot(e.clientX - drag.x, e.clientY - drag.y);
       drag = null;
+      setDragging(false);
+      // Clic (moins de 5px de mouvement) sur une photo : on l'ouvre dans le défilement.
+      if (pressed !== null && moved < 5 && e.type === "pointerup") {
+        playClick();
+        openRef.current(pressed);
+        return;
+      }
       // Élan : la toile continue dans le sens du geste, puis ralentit (via le lissage).
       if (performance.now() - last.t < 80) {
         target.x += vel.x * THROW;
         target.y += vel.y * THROW;
         fit();
       }
-      setDragging(false);
     };
     // Trackpad (deux doigts) et molette : déplacement direct, lissé par le ticker.
     const onWheel = (e: WheelEvent) => {
@@ -156,12 +186,20 @@ export default function VoyagesGallery({
     view.addEventListener("pointermove", onMove);
     view.addEventListener("pointerup", onUp);
     view.addEventListener("pointercancel", onUp);
+    // Capture du pointeur perdue (changement de fenêtre, alerte système…) : fin du glisser.
+    view.addEventListener("lostpointercapture", onUp);
     view.addEventListener("wheel", onWheel, { passive: false });
     window.addEventListener("resize", onResize);
 
     // La photo la plus proche du centre de l'écran (pour revenir au défilement sur elle).
     apiRef.current = {
-      focus() {
+      focus(index) {
+        if (index !== undefined) {
+          const img = images.current[index];
+          return img
+            ? { index, rect: img.getBoundingClientRect(), src: img.currentSrc }
+            : null;
+        }
         const mx = window.innerWidth / 2;
         const my = window.innerHeight / 2;
         let best: { index: number; rect: DOMRect; src: string } | null = null;
@@ -169,7 +207,10 @@ export default function VoyagesGallery({
         images.current.forEach((img, index) => {
           if (!img) return;
           const rect = img.getBoundingClientRect();
-          const d = Math.hypot(rect.left + rect.width / 2 - mx, rect.top + rect.height / 2 - my);
+          const d = Math.hypot(
+            rect.left + rect.width / 2 - mx,
+            rect.top + rect.height / 2 - my,
+          );
           if (d < bestDist) {
             bestDist = d;
             best = { index, rect, src: img.currentSrc };
@@ -186,7 +227,11 @@ export default function VoyagesGallery({
       const ox = window.innerWidth / 2 - pos.x;
       const oy = window.innerHeight / 2 - pos.y;
       gsap.set(el, { transformOrigin: `${ox}px ${oy}px` });
-      gsap.fromTo(el, { scale: ENTER.zoom }, { scale: 1, duration: ENTER.duration, ease: ENTER.ease });
+      gsap.fromTo(
+        el,
+        { scale: ENTER.zoom },
+        { scale: 1, duration: ENTER.duration, ease: ENTER.ease },
+      );
       photos.forEach((ph, i) => {
         const p = layout[i];
         gsap.fromTo(
@@ -217,6 +262,7 @@ export default function VoyagesGallery({
       view.removeEventListener("pointermove", onMove);
       view.removeEventListener("pointerup", onUp);
       view.removeEventListener("pointercancel", onUp);
+      view.removeEventListener("lostpointercapture", onUp);
       view.removeEventListener("wheel", onWheel);
       window.removeEventListener("resize", onResize);
     };
@@ -243,30 +289,49 @@ export default function VoyagesGallery({
             <figure
               key={v.image.src}
               data-gallery-photo
-              className="group absolute m-0"
+              data-index={i}
+              className={`group absolute m-0 ${dragging ? "" : "cursor-pointer"}`}
               style={{ left: p.x, top: p.y, width: p.w }}
             >
               {/* Légende au survol, posée au-dessus de la photo (comme « Vietnam, 2026 » dans la maquette) */}
-              <figcaption className="pointer-events-none absolute bottom-[calc(100%+8px)] left-0 translate-y-1 opacity-0 transition-[opacity,translate] duration-300 ease-[var(--ease-power2-out)] group-hover:translate-y-0 group-hover:opacity-100">
+              <figcaption className="pointer-events-none absolute bottom-[calc(100%+8px)] left-0 translate-y-1 opacity-0 transition-[opacity,translate] duration-300 ease-[var(--ease-power2-out)] group-hover:translate-y-0 group-hover:opacity-100 group-has-[:focus-visible]:translate-y-0 group-has-[:focus-visible]:opacity-100">
                 <span className="block text-foreground">
                   {v.place}, {v.year}
                 </span>
-                <span className="block text-muted first-letter:uppercase">{v.detail}</span>
+                {v.detail && (
+                  <span className="block text-muted first-letter:uppercase">
+                    {v.detail}
+                  </span>
+                )}
               </figcaption>
-              <Image
-                ref={(img) => {
-                  images.current[i] = img;
+              {/* Bouton pour le clavier (Entrée / Espace) ; à la souris, le clic est géré au
+                  relâchement du glisser, pour ne pas ouvrir une photo quand on déplace la toile. */}
+              <button
+                type="button"
+                aria-label={`Ouvrir ${v.detail ? `${v.place}, ${v.detail}` : v.place}`}
+                onClick={(e) => {
+                  if (e.detail === 0) {
+                    playClick();
+                    onOpen(i);
+                  }
                 }}
-                src={v.image.src}
-                alt={v.image.alt}
-                width={v.image.width * 2}
-                height={v.image.height * 2}
-                sizes={`${p.w}px`}
-                priority={i < 6}
-                draggable={false}
-                // Même bordure 0.5px et même ombre que le mode défilement.
-                className="block h-auto w-full rounded-[4px] shadow-[0_0_0_0.5px_rgba(110,111,111,0.25),0_1px_2px_rgba(41,41,41,0.06),0_12px_32px_-12px_rgba(41,41,41,0.12)]"
-              />
+                className="block w-full cursor-[inherit] rounded-[4px] outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              >
+                <Image
+                  ref={(img) => {
+                    images.current[i] = img;
+                  }}
+                  src={v.image.src}
+                  alt={v.image.alt}
+                  width={v.image.width * 2}
+                  height={v.image.height * 2}
+                  sizes={`${p.w}px`}
+                  priority={i < 6}
+                  draggable={false}
+                  // Même bordure 0.5px et même ombre que le mode défilement.
+                  className="block h-auto w-full rounded-[4px] shadow-[0_0_0_0.5px_rgba(110,111,111,0.25),0_1px_2px_rgba(41,41,41,0.06),0_12px_32px_-12px_rgba(41,41,41,0.12)]"
+                />
+              </button>
             </figure>
           );
         })}

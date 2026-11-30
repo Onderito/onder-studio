@@ -5,7 +5,8 @@ import Image from "next/image";
 import gsap from "gsap";
 import { Observer } from "gsap/Observer";
 import { ScrollToPlugin } from "gsap/ScrollToPlugin";
-import { voyages } from "../content/voyages";
+import { voyages, type Voyage } from "../content/voyages";
+import { createWheelGesture } from "./wheel-gesture";
 
 /** Largeur de l'image au centre ; les autres sont réduites à 602px (échelle de la maquette). */
 const ACTIVE_WIDTH = 808;
@@ -19,8 +20,24 @@ const CLOSE = { duration: 0.6, ease: "power3.in" };
 const OPEN = { duration: 1.3, ease: "expo.out", delay: 0.3 };
 /** Défilement guidé : un geste = une photo, quelle que soit la vitesse du scroll. */
 const SLIDE = { duration: 0.9, ease: "power3.inOut" };
-/** Pause (ms) entre deux événements de molette au-delà de laquelle c'est un nouveau geste. */
-const QUIET = 160;
+/**
+ * Façon de défiler :
+ * - "guided" : un geste = une photo (voir wheel-gesture.ts) ;
+ * - "smooth" : libre mais amorti (plus lent et lissé), et la photo la plus proche se recentre
+ *   doucement quand on s'arrête ;
+ * - "free" : scroll natif du navigateur.
+ * Dans tous les cas, la photo au centre de l'écran devient la photo active.
+ */
+const SCROLL_MODE: "guided" | "smooth" | "free" = "guided";
+/** Mode "smooth" : vitesse de la molette / du trackpad (1 = natif). */
+const SMOOTH_SPEED = 0.55;
+/** Mode "smooth" : lissage (0 → 1) ; plus c'est bas, plus le défilement glisse. */
+const SMOOTH_LERP = 0.09;
+/** Mode "smooth" : temps d'arrêt (ms) avant de recentrer la photo la plus proche. */
+const SNAP_DELAY = 220;
+/** Mode "smooth" : distance (px) à partir de laquelle on passe à la photo suivante dans le
+ *  sens du geste, même si on n'a pas dépassé la moitié du chemin. */
+const SNAP_INTENT = 80;
 
 /**
  * Mode défilement : les photos défilent verticalement, une par geste ; celle au centre de
@@ -77,7 +94,10 @@ export default function VoyagesScroll({
     window.scrollTo(
       0,
       first && initialIndex > 0
-        ? Math.max(0, first.offsetTop + first.offsetHeight / 2 - window.innerHeight / 2)
+        ? Math.max(
+            0,
+            first.offsetTop + first.offsetHeight / 2 - window.innerHeight / 2,
+          )
         : 0,
     );
     update();
@@ -97,7 +117,9 @@ export default function VoyagesScroll({
   const shown = useRef<number | null>(null);
   useEffect(() => {
     const els = frames.current;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduce = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
     // Premier affichage : on place les photos sans animation.
     if (shown.current === null || reduce) {
       els.forEach((el, i) => {
@@ -146,6 +168,9 @@ export default function VoyagesScroll({
 
   // --- Défilement guidé : chaque geste (molette, trackpad, glissé au doigt, flèches) amène
   //     la photo suivante ou précédente au centre, avec une animation qu'on maîtrise.
+  /** Geste reçu pendant un défilement (1 / -1), joué dès que la photo est arrivée. */
+  const pending = useRef(0);
+  const goToRef = useRef<(i: number) => void>(() => {});
   const goTo = useCallback((target: number) => {
     const i = gsap.utils.clamp(0, voyages.length - 1, target);
     const el = frames.current[i];
@@ -155,8 +180,13 @@ export default function VoyagesScroll({
     setActive(i);
     setScrolled(true);
     // offsetTop/offsetHeight ignorent l'échelle en cours : on vise le centre réel de la photo.
-    const y = Math.max(0, el.offsetTop + el.offsetHeight / 2 - window.innerHeight / 2);
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const y = Math.max(
+      0,
+      el.offsetTop + el.offsetHeight / 2 - window.innerHeight / 2,
+    );
+    const reduce = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
     gsap.to(window, {
       ...SLIDE,
       duration: reduce ? 0 : SLIDE.duration,
@@ -166,6 +196,10 @@ export default function VoyagesScroll({
       // l'inertie du trackpad, elle, est filtrée à la source (voir onWheel).
       onComplete: () => {
         sliding.current = false;
+        // Un geste fait pendant le défilement n'est pas perdu : on l'enchaîne.
+        const next = pending.current;
+        pending.current = 0;
+        if (next) goToRef.current(activeRef.current + next);
       },
       onInterrupt: () => {
         sliding.current = false;
@@ -173,30 +207,140 @@ export default function VoyagesScroll({
     });
   }, []);
 
+  // --- Scroll amorti (SCROLL_MODE "smooth") : la molette et le trackpad déplacent une
+  //     position visée, que la page rattrape en douceur ; à l'arrêt, la photo la plus proche
+  //     du centre se recentre. Le doigt (mobile), le clavier et la barre de défilement gardent
+  //     le scroll natif, avec le même recentrage à l'arrêt.
   useEffect(() => {
-    gsap.registerPlugin(Observer, ScrollToPlugin);
-    const step = (dir: 1 | -1) => {
-      if (!sliding.current) goTo(activeRef.current + dir);
+    if (SCROLL_MODE !== "smooth") return;
+    gsap.registerPlugin(ScrollToPlugin);
+    const reduce = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    const maxY = () =>
+      document.documentElement.scrollHeight - window.innerHeight;
+    let target = window.scrollY;
+    let current = window.scrollY;
+    let snapTimer = 0;
+    /** Position de la photo sur laquelle on s'est posé en dernier (départ du geste). */
+    let anchor = window.scrollY;
+
+    // Positions de scroll qui centrent chaque photo.
+    const centers = () =>
+      frames.current
+        .filter((el): el is HTMLDivElement => !!el)
+        .map((el) =>
+          Math.min(
+            maxY(),
+            Math.max(
+              0,
+              el.offsetTop + el.offsetHeight / 2 - window.innerHeight / 2,
+            ),
+          ),
+        );
+    // Où se poser : la photo la plus proche ; mais si on a bougé d'au moins SNAP_INTENT px
+    // et qu'on reviendrait sur la photo de départ, on va à la suivante dans le sens du geste.
+    const snapPoint = (y: number) => {
+      const cs = centers();
+      let best = cs[0] ?? y;
+      cs.forEach((c) => {
+        if (Math.abs(c - y) < Math.abs(best - y)) best = c;
+      });
+      const moved = y - anchor;
+      if (Math.abs(best - anchor) < 1 && Math.abs(moved) > SNAP_INTENT) {
+        const next =
+          moved > 0
+            ? cs.find((c) => c > anchor + 1)
+            : [...cs].reverse().find((c) => c < anchor - 1);
+        if (next !== undefined) best = next;
+      }
+      return best;
+    };
+    const scheduleSnap = () => {
+      window.clearTimeout(snapTimer);
+      snapTimer = window.setTimeout(() => {
+        if (sliding.current) return;
+        target = snapPoint(target);
+        anchor = target;
+      }, SNAP_DELAY);
     };
 
-    // Molette et trackpad : un geste = une photo. Après un geste, le trackpad continue
-    // d'envoyer des événements de plus en plus faibles (l'inertie) : on les ignore. Un nouveau
-    // geste se reconnaît à une pause, ou à une amplitude qui repart à la hausse.
-    let lastT = 0;
-    let lastAbs = 0;
-    let lastDir = 0;
+    const tick = () => {
+      if (sliding.current) return;
+      const diff = target - current;
+      if (Math.abs(diff) < 0.5) return;
+      const k = reduce
+        ? 1
+        : 1 - Math.pow(1 - SMOOTH_LERP, gsap.ticker.deltaRatio());
+      current += diff * k;
+      window.scrollTo(0, current);
+    };
+    gsap.ticker.add(tick);
+
     const onWheel = (e: WheelEvent) => {
       if (e.ctrlKey) return; // zoom au pincement : on laisse faire le navigateur
       e.preventDefault();
+      if (sliding.current) return;
+      // Molette « par ligne » (rare) : on convertit en pixels.
+      const delta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+      target = gsap.utils.clamp(0, maxY(), target + delta * SMOOTH_SPEED);
+      scheduleSnap();
+      setScrolled(true);
+    };
+    // Scroll qui ne vient pas de nous (doigt, clavier, barre de défilement, liste des lieux) :
+    // on se resynchronise dessus, puis on recentre à l'arrêt.
+    const onScroll = () => {
+      if (Math.abs(window.scrollY - current) < 2) return;
+      target = current = window.scrollY;
+      if (sliding.current)
+        anchor = window.scrollY; // liste des lieux : on se pose là où elle mène
+      else scheduleSnap();
+    };
+
+    window.addEventListener("wheel", onWheel, { passive: false });
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      gsap.ticker.remove(tick);
+      window.clearTimeout(snapTimer);
+      window.removeEventListener("wheel", onWheel);
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, []);
+
+  useEffect(() => {
+    gsap.registerPlugin(Observer, ScrollToPlugin);
+    goToRef.current = goTo;
+    if (SCROLL_MODE !== "guided") return; // voir l'effet « scroll amorti » plus bas
+    // Un geste reçu pendant le défilement est gardé pour après, sauf s'il arrive dans les
+    // 350 ms qui suivent le précédent : c'est alors le même geste, découpé en deux (un geste
+    // lent avec une micro-pause), et l'enchaîner ferait défiler une photo « toute seule ».
+    let lastStepAt = -Infinity;
+    const step = (dir: 1 | -1) => {
       const now = performance.now();
-      const abs = Math.abs(e.deltaY);
-      const dir = Math.sign(e.deltaY);
-      const fresh =
-        now - lastT > QUIET || abs > lastAbs * 1.5 + 4 || (dir !== 0 && dir !== lastDir);
-      lastT = now;
-      lastAbs = abs;
-      if (dir) lastDir = dir;
-      if (fresh && abs >= 4) step(dir > 0 ? 1 : -1);
+      if (!sliding.current) {
+        lastStepAt = now;
+        goTo(activeRef.current + dir);
+      } else if (now - lastStepAt > 350) {
+        lastStepAt = now;
+        pending.current = dir;
+      }
+    };
+
+    // Molette et trackpad : un geste = une photo (voir wheel-gesture.ts). Hors défilement, un
+    // geste compte tout de suite ; pendant un défilement, on ne garde pour après qu'un geste
+    // franc : un reste d'inertie mal lu ne relance plus de photo tout seul à l'arrivée.
+    let handled = -1;
+    const gesture = createWheelGesture((dir, { id, strong }) => {
+      if (id === handled) return;
+      if (!sliding.current || strong) {
+        handled = id;
+        step(dir);
+      }
+    });
+    const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey) return; // zoom au pincement : on laisse faire le navigateur
+      e.preventDefault();
+      gesture(e.deltaY, performance.now());
     };
     window.addEventListener("wheel", onWheel, { passive: false });
 
@@ -222,7 +366,10 @@ export default function VoyagesScroll({
     const onResize = () => {
       const el = frames.current[activeRef.current];
       if (!el || sliding.current) return;
-      const y = Math.max(0, el.offsetTop + el.offsetHeight / 2 - window.innerHeight / 2);
+      const y = Math.max(
+        0,
+        el.offsetTop + el.offsetHeight / 2 - window.innerHeight / 2,
+      );
       window.scrollTo(0, y);
     };
     window.addEventListener("keydown", onKey);
@@ -251,14 +398,13 @@ export default function VoyagesScroll({
               <button
                 type="button"
                 onClick={() => goTo(i)}
+                data-click-sound
                 aria-current={i === active ? "true" : undefined}
                 className={`cursor-pointer text-left transition-opacity duration-500 ease-[var(--ease-power2-out)] hover:opacity-100 ${
                   i === active ? "opacity-100" : "opacity-20"
                 }`}
               >
-                <span className="text-foreground">{v.place},</span>{" "}
-                <span className="text-muted">{v.detail}</span>
-                <span className="text-foreground">.</span>
+                <PlaceLabel v={v} />
               </button>
             </li>
           ))}
@@ -268,7 +414,7 @@ export default function VoyagesScroll({
       {/* Légende de l'image active (grands écrans) */}
       <p
         ref={caption}
-        className="fixed left-[calc(83.33%-10px)] top-1/2 z-10 hidden w-[220px] -translate-y-1/2 text-pretty lg:block"
+        className="fixed left-[calc(83.33%-10px)] top-1/2 z-10 hidden w-[min(220px,calc(16.67vw-30px))] -translate-y-1/2 text-pretty lg:block"
       >
         <span className="text-foreground">{current.caption[0]}</span>
         <br />
@@ -302,7 +448,8 @@ export default function VoyagesScroll({
               // Rapproche les images pour compenser l'espace laissé par la réduction (~56px entre deux).
               marginBlock: "-1.5dvh",
               // État de départ rendu côté serveur (évite un flash avant GSAP) ; ensuite GSAP gère l'échelle.
-              transform: i === initialIndex ? undefined : `scale(${INACTIVE_SCALE})`,
+              transform:
+                i === initialIndex ? undefined : `scale(${INACTIVE_SCALE})`,
             }}
           >
             {/* Cadre 808 × 730 de la maquette, la photo recadrée dedans (la galerie la montre en entier).
@@ -322,12 +469,24 @@ export default function VoyagesScroll({
             </div>
             {/* Lieu sous l'image (petits écrans, où la liste et la légende sont masquées) */}
             <p className="mt-2 lg:hidden">
-              <span className="text-foreground">{v.place},</span>{" "}
-              <span className="text-muted">{v.detail}.</span>
+              <PlaceLabel v={v} />
             </p>
           </div>
         ))}
       </main>
     </div>
+  );
+}
+
+/** « Lieu, précision. » : le lieu en noir, la précision en gris (ou « Lieu. » seul). */
+function PlaceLabel({ v }: { v: Voyage }) {
+  return v.detail ? (
+    <>
+      <span className="text-foreground">{v.place},</span>{" "}
+      <span className="text-muted">{v.detail}</span>
+      <span className="text-foreground">.</span>
+    </>
+  ) : (
+    <span className="text-foreground">{v.place}.</span>
   );
 }

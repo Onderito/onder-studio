@@ -54,6 +54,7 @@ export default function Logo() {
       ref={root}
       href="/"
       onPointerEnter={replay}
+      data-click-sound
       className="inline-grid font-medium"
       aria-label="Önder Studio, accueil"
     >

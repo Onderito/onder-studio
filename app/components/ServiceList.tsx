@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { services, type Service } from "../content/services";
 import { CodeIcon, EaseIcon, PenIcon } from "./icons";
@@ -21,6 +21,13 @@ export default function ServiceList() {
   // Le dernier service ouvert reste affiché pendant l'animation de fermeture.
   const [active, setActive] = useState<Service | null>(null);
   const closing = useRef(false);
+  // On quitte la page avec le panneau ouvert : le scroll de la page ne doit pas rester bloqué.
+  useEffect(
+    () => () => {
+      document.documentElement.style.overflow = "";
+    },
+    [],
+  );
 
   const isDesktop = () => window.matchMedia("(min-width: 768px)").matches;
   const reduce = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -31,6 +38,7 @@ export default function ServiceList() {
     setActive(service);
     // Le contenu est rendu au prochain rendu React : on anime juste après.
     requestAnimationFrame(() => {
+      if (d.open) return; // double clic rapide : déjà ouvert
       d.showModal();
       d.querySelector<HTMLElement>("[data-sheet-scroll]")?.scrollTo(0, 0);
       document.documentElement.style.overflow = "hidden";
@@ -78,6 +86,7 @@ export default function ServiceList() {
               onPointerEnter={(e) => moveTo(e.currentTarget)}
               onFocus={(e) => moveTo(e.currentTarget)}
               aria-haspopup="dialog"
+              data-click-sound
               className="flex w-full cursor-pointer items-center gap-4 rounded-[16px] p-[10px] text-left outline-none"
             >
               <ServiceIcon icon={s.icon} />
@@ -121,6 +130,7 @@ export default function ServiceList() {
             <button
               type="button"
               onClick={close}
+              data-click-sound
               className="cursor-pointer text-muted transition-colors duration-300 ease-[var(--ease-power2-out)] hover:text-foreground"
             >
               Fermer

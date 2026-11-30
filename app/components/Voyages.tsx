@@ -11,6 +11,8 @@ import Image from "next/image";
 import { soundtrack, voyages } from "../content/voyages";
 import { SCROLL_IMAGE_SIZES } from "./VoyagesScroll";
 import { FilePlayer, type TrackPlayer } from "./audio-players";
+import SoundToggle from "./SoundToggle";
+import { useSoundOn } from "./sound";
 
 const VOLUME = 0.8;
 const FADE = 1.5; // fondu d'entrée et de sortie de la musique, en secondes
@@ -31,7 +33,8 @@ const MODES: { id: Mode; label: string }[] = [
 export default function Voyages() {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>("defilement");
-  const [soundOn, setSoundOn] = useState(true);
+  // Réglage son global (mémorisé, partagé avec le reste du site).
+  const soundOn = useSoundOn();
   const player = useRef<TrackPlayer | null>(null);
   const stage = useRef<HTMLDivElement>(null);
   const switching = useRef(false);
@@ -85,17 +88,50 @@ export default function Voyages() {
   //     (dézoom), centrée sur la photo qu'on regardait.
   //     Galerie → défilement : la photo la plus proche du centre reste, les autres
   //     s'effacent, puis elle grandit jusqu'à sa place dans le défilement, qui reprend sur elle.
-  const switchTo = (next: Mode) => {
+  //     `photo` : la photo à ouvrir (clic en galerie) ; sinon, la plus proche du centre.
+  /** Numéro de la bascule en cours : une sécurité ou une fin qui arrive en retard, d'une
+   *  bascule déjà terminée, ne doit jamais toucher à la suivante. */
+  const switchId = useRef(0);
+  const safety = useRef(0);
+  useEffect(() => () => window.clearTimeout(safety.current), []);
+
+  /** Fin d'une bascule (seulement si c'est bien la bascule en cours). */
+  const endSwitch = useCallback((id: number) => {
+    if (id !== switchId.current || !switching.current) return false;
+    switching.current = false;
+    window.clearTimeout(safety.current);
+    return true;
+  }, []);
+  /** Retour à un état propre : page visible, aucune copie, aucune photo cachée. */
+  const recover = useCallback(() => {
+    setMorph(null);
+    gsap.killTweensOf(stage.current);
+    gsap.set(stage.current, { opacity: 1 });
+    const hidden = stage.current?.querySelectorAll("[data-morph-target]");
+    if (hidden?.length) gsap.set(hidden, { autoAlpha: 1, clearProps: "visibility" });
+  }, []);
+
+  const switchTo = (next: Mode, photo?: number) => {
     if (next === mode || switching.current) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const focus = next === "defilement" && !reduce ? gallery.current?.focus() : null;
+    const focus = next === "defilement" && !reduce ? gallery.current?.focus(photo) : null;
+    if (photo !== undefined) current.current = photo;
+    const id = ++switchId.current;
     switching.current = true;
     if (focus) setMorph(focus);
+    // Sécurité : si la transition est interrompue (onglet caché, image qui ne charge pas…),
+    // on rend la main au bout de 4 s, page visible, plutôt que de laisser tout bloqué.
+    window.clearTimeout(safety.current);
+    safety.current = window.setTimeout(() => {
+      if (endSwitch(id)) recover();
+    }, 4000);
     gsap.to(stage.current, {
       opacity: 0,
       duration: reduce ? 0 : 0.25,
       ease: "power2.in",
+      overwrite: true,
       onComplete: () => {
+        if (id !== switchId.current) return;
         if (focus) current.current = focus.index;
         window.scrollTo(0, 0);
         setStartIndex(current.current);
@@ -105,9 +141,9 @@ export default function Voyages() {
   };
   useEffect(() => {
     // Le défilement révèle lui-même la page quand la photo a fini de grandir (voir onReady).
-    if (!switching.current || morph) return;
-    switching.current = false;
-    gsap.to(stage.current, { opacity: 1, duration: 0.3, ease: "power2.out" });
+    if (morph) return;
+    if (endSwitch(switchId.current))
+      gsap.to(stage.current, { opacity: 1, duration: 0.3, ease: "power2.out", overwrite: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode]);
 
@@ -115,9 +151,18 @@ export default function Voyages() {
     current.current = i;
   }, []);
   const onScrollReady = useCallback((box: HTMLElement) => {
+    const id = switchId.current;
     const el = morphEl.current;
     const from = el?.getBoundingClientRect();
-    if (!el || !from) return;
+    // Pas de copie à faire grandir (ou déjà lancée : en dev, React monte deux fois) :
+    // le défilement apparaît simplement.
+    if (!el || !from || el.dataset.running) {
+      if (!el && endSwitch(id))
+        gsap.to(stage.current, { opacity: 1, duration: 0.3, ease: "power2.out", overwrite: true });
+      return;
+    }
+    el.dataset.running = "1";
+    box.dataset.morphTarget = "";
     const rect = box.getBoundingClientRect();
     const image = box.querySelector("img");
     // La vraie photo reste cachée pendant le zoom : sinon on la voit déjà à sa place, derrière
@@ -131,9 +176,9 @@ export default function Voyages() {
           // On ne retire la copie qu'une fois la vraie photo chargée et décodée : sinon on
           // verrait un instant le cadre vide (le flash). Les deux sont identiques, pixel près.
           const done = () => {
-            gsap.set(box, { autoAlpha: 1 });
-            switching.current = false;
-            setMorph(null);
+            gsap.set(box, { autoAlpha: 1, clearProps: "visibility" });
+            delete box.dataset.morphTarget;
+            if (endSwitch(id)) setMorph(null);
           };
           if (image && !image.complete) image.addEventListener("load", done, { once: true });
           else if (image) image.decode().then(done, done);
@@ -154,8 +199,8 @@ export default function Voyages() {
         },
       )
       // Le défilement (photos voisines, lieux, légende) apparaît pendant le zoom, pas après.
-      .to(stage.current, { opacity: 1, duration: 0.5, ease: "power2.out" }, 0.15);
-  }, []);
+      .to(stage.current, { opacity: 1, duration: 0.5, ease: "power2.out", overwrite: true }, 0.15);
+  }, [endSwitch]);
 
   return (
     <div className="relative min-h-dvh">
@@ -170,16 +215,10 @@ export default function Voyages() {
       <header className="fixed inset-x-0 top-0 z-20 flex items-center justify-between px-4 pt-[13px] md:px-10">
         <Logo />
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setSoundOn((s) => !s)}
-            aria-pressed={soundOn}
-            className="flex h-9 cursor-pointer items-center justify-center rounded-[4px] px-[10px] text-muted transition-colors duration-300 ease-[var(--ease-power2-out)] hover:text-foreground"
-          >
-            {soundOn ? "Son activé" : "Son coupé"}
-          </button>
+          <SoundToggle />
           <Link
             href="/"
+            data-click-sound
             className="flex h-9 w-20 items-center justify-center rounded-[4px] border-[0.3px] border-[#d9d9d9] bg-muted/5 text-foreground transition-colors duration-300 ease-[var(--ease-power2-out)] hover:bg-muted/10"
           >
             Fermer
@@ -195,7 +234,11 @@ export default function Voyages() {
             onReady={onScrollReady}
           />
         ) : (
-          <VoyagesGallery focusIndex={startIndex} apiRef={gallery} />
+          <VoyagesGallery
+            focusIndex={startIndex}
+            apiRef={gallery}
+            onOpen={(i) => switchTo("defilement", i)}
+          />
         )}
       </div>
 
@@ -248,6 +291,7 @@ export default function Voyages() {
               key={m.id}
               type="button"
               role="radio"
+              data-click-sound
               aria-checked={mode === m.id}
               onClick={() => switchTo(m.id)}
               className={`h-[30px] cursor-pointer px-4 transition-colors duration-300 ease-[var(--ease-power2-out)] ${

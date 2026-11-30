@@ -28,9 +28,13 @@ const PAD = 10;
 export default function ProjectList({
   items,
   variant = "client",
+  onOpen,
 }: {
   items: ProjectItem[];
   variant?: "client" | "exploration";
+  /** Clic sur un projet qui a une page : l'ouvrir dans un panneau plutôt que d'y naviguer
+   *  (le lien reste valable pour ⌘-clic / nouvel onglet). */
+  onOpen?: (item: ProjectItem) => void;
 }) {
   const { bar, moveTo, listProps } = useHoverBar<HTMLLIElement>();
 
@@ -38,12 +42,37 @@ export default function ProjectList({
     // Marges négatives : les vignettes restent alignées sur la colonne de texte, la barre déborde autour.
     // À droite, la colonne n'a que 12px de marge (18px à gauche) : la barre déborde de 4px seulement,
     // pour garder le même écart de 8px avec les lignes guides des deux côtés.
-    <ul className="relative isolate -mx-[10px] flex flex-col md:-mr-1" {...listProps}>
-      <li ref={bar} aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 rounded-[16px] bg-surface opacity-0" />
+    <ul
+      className="relative isolate -mx-[10px] flex flex-col md:-mr-1"
+      {...listProps}
+    >
+      <li
+        ref={bar}
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 -z-10 rounded-[16px] bg-surface opacity-0"
+      />
       {items.map((p) => (
         <li key={p.title}>
           <a
             href={p.href ?? "#"}
+            // Clic sonore sur ce qui reste sur le site (pas les sites clients, qui ouvrent un onglet).
+            data-click-sound={p.href && !p.href.startsWith("http") ? "" : undefined}
+            onClick={(e) => {
+              if (!onOpen || !p.href || p.href.startsWith("http")) return;
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0)
+                return;
+              e.preventDefault();
+              onOpen(p);
+            }}
+            aria-haspopup={
+              onOpen && p.href && !p.href.startsWith("http")
+                ? "dialog"
+                : undefined
+            }
+            // Sites clients : ouverts dans un nouvel onglet, pour ne pas quitter le portfolio.
+            {...(p.href?.startsWith("http")
+              ? { target: "_blank", rel: "noreferrer" }
+              : {})}
             onPointerEnter={(e) => moveTo(e.currentTarget)}
             onFocus={(e) => moveTo(e.currentTarget)}
             className="flex items-center gap-4 rounded-[16px] outline-none"
@@ -60,7 +89,13 @@ export default function ProjectList({
             >
               {variant === "exploration" && (
                 // Contour pointillé en SVG (un border dashed CSS ne permet pas de régler les tirets).
-                <svg className="absolute inset-0" width={48} height={48} viewBox="0 0 48 48" aria-hidden>
+                <svg
+                  className="absolute inset-0"
+                  width={48}
+                  height={48}
+                  viewBox="0 0 48 48"
+                  aria-hidden
+                >
                   <rect
                     x="0.5"
                     y="0.5"

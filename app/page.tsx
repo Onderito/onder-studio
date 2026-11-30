@@ -7,6 +7,7 @@ import PageReveal from "./components/PageReveal";
 import PixelHover from "./components/PixelHover";
 import ProjectList, { type ProjectItem } from "./components/ProjectList";
 import ServiceList from "./components/ServiceList";
+import ExplorationList from "./components/ExplorationList";
 import type { ReactNode } from "react";
 
 const EMAIL = "ulas.onder07@gmail.com";
@@ -24,14 +25,10 @@ const linkClass =
 
 // Projets : titre + mini description (les captures restent dans public/images pour plus tard).
 const clientProjects: ProjectItem[] = [
-  { title: "Maison des Muses", description: "Institut de beauté, site vitrine et prise de rendez-vous.", mark: "MDM", icon: <NailPolishIcon /> },
-  { title: "Kokolimo", description: "Chauffeur privé sur la Côte d’Azur.", mark: "KL", icon: <CarIcon /> },
+  { title: "Maison des Muses", description: "Institut de beauté, site vitrine et prise de rendez-vous.", mark: "MDM", icon: <NailPolishIcon />, href: "https://www.maisondesmuses-julia.com/" },
+  { title: "Kokolimo", description: "Chauffeur privé sur la Côte d’Azur.", mark: "KL", icon: <CarIcon />, href: "https://kokolimo.com/" },
 ];
 
-const explorations: ProjectItem[] = [
-  { title: "Sculpted for Comfort", description: "Exploration e-commerce pour du mobilier.", mark: "SFC" },
-  { title: "Skincare", description: "Exploration d’une marque de soin de la peau.", mark: "SC" },
-];
 
 
 export default function Home() {
@@ -149,7 +146,7 @@ export default function Home() {
             <Hl>interactions</Hl> que je crée librement, pour le plaisir <Hl>d’explorer</Hl>.
           </p>
           <div className="mt-[14px]">
-            <ProjectList items={explorations} variant="exploration" />
+            <ExplorationList />
           </div>
         </section>
 
@@ -207,6 +204,7 @@ export default function Home() {
           </div>
           <Link
             href="/voyages"
+            data-click-sound
             className="flex h-[42px] min-w-[150px] shrink-0 whitespace-nowrap items-center justify-center rounded-[4px] bg-accent p-[10px] text-white transition-opacity duration-300 ease-[var(--ease-power2-out)] hover:opacity-85"
           >
             Je prends place →
