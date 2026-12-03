@@ -163,7 +163,11 @@ export default function Loader() {
       <div
         data-content
         className="relative"
-        style={{ fontSize: `min(${BASE}px, 22vw)`, width: em(509), height: em(203.4) }}
+        // Cadre ajusté à l'encre des lettres (du bord gauche du Ö au point de « Studio. »,
+        // du haut de « Studio. » au bas de « Önder ») : centré par le flex, le logo l'est
+        // vraiment à l'écran. Le cadre de la maquette (509 × 203.4) laissait du vide à droite
+        // et en bas, ce qui décalait le logo de 35px vers la gauche et de 4px vers le haut.
+        style={{ fontSize: `min(${BASE}px, 22vw)`, width: em(426.2), height: em(156) }}
       >
         {/*
           « Önder » : Geist Bold, dans un masque overflow: hidden ajusté aux lettres.
@@ -174,9 +178,9 @@ export default function Loader() {
         */}
         <div
           data-onder
-          className="absolute left-0 overflow-hidden font-bold leading-normal whitespace-nowrap"
+          className="absolute overflow-hidden font-bold leading-normal whitespace-nowrap"
           // Caché avant l'hydratation ; GSAP gère ensuite l'opacité.
-          style={{ top: em(31.2), height: em(152), letterSpacing: em(-6), opacity: 0 }}
+          style={{ left: em(-6.3), top: em(11.2), height: em(152), letterSpacing: em(-6), opacity: 0 }}
           aria-label="Önder"
         >
           <div style={{ marginTop: em(-23.6) }}>
@@ -189,7 +193,7 @@ export default function Loader() {
         </div>
 
         {/* « Studio. » : Caveat Bold, révélé par le tracé au stylo */}
-        <div className="absolute" style={{ left: em(278), top: em(1.5) }}>
+        <div className="absolute" style={{ left: em(271.7), top: em(-18.5) }}>
           <div>
             <svg
               viewBox="0 0 160 92"
