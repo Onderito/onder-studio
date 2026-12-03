@@ -57,8 +57,9 @@ const copy: Record<"fr" | "en", { title: string; sections: { title: string; body
         title: "Données personnelles",
         body: [
           <>
-            Ce site ne dépose aucun cookie et ne contient aucun outil de suivi ni de publicité. Seul le réglage du son
-            est gardé dans ton navigateur, le temps de ta visite.
+            Ce site ne dépose aucun cookie et ne contient aucune publicité. Les visites sont comptées de façon
+            anonyme avec Vercel Analytics, sans cookie ni donnée qui permette de t’identifier. Seul le réglage du
+            son est gardé dans ton navigateur, le temps de ta visite.
           </>,
           <>
             Si tu prends rendez-vous, la réservation passe par Cal.com, qui traite tes informations selon sa propre
@@ -101,8 +102,9 @@ const copy: Record<"fr" | "en", { title: string; sections: { title: string; body
         title: "Personal data",
         body: [
           <>
-            This site sets no cookies and has no tracking or advertising tools. Only your sound setting is kept in your
-            browser, for the length of your visit.
+            This site sets no cookies and has no advertising. Visits are counted anonymously with Vercel Analytics,
+            without cookies or any data that could identify you. Only your sound setting is kept in your browser, for
+            the length of your visit.
           </>,
           <>
             If you book a call, the booking goes through Cal.com, which handles your information under its own privacy

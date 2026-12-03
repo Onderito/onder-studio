@@ -30,6 +30,11 @@ const SLIDE = { duration: 0.9, ease: "power3.inOut" };
  * Dans tous les cas, la photo au centre de l'écran devient la photo active.
  */
 const SCROLL_MODE: "guided" | "smooth" | "free" = "guided";
+/**
+ * Écrans tactiles (téléphone, tablette) : scroll natif et libre, sans guidage, et toutes les
+ * photos en pleine taille (l'effet d'agrandissement saccade sous le doigt).
+ */
+const isTouch = () => window.matchMedia("(pointer: coarse)").matches;
 /** Mode "smooth" : vitesse de la molette / du trackpad (1 = natif). */
 const SMOOTH_SPEED = 0.55;
 /** Mode "smooth" : lissage (0 → 1) ; plus c'est bas, plus le défilement glisse. */
@@ -123,10 +128,13 @@ export default function VoyagesScroll({
     const reduce = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
-    // Premier affichage : on place les photos sans animation.
-    if (shown.current === null || reduce) {
+    // Premier affichage : on place les photos sans animation (toutes en grand au doigt).
+    if (shown.current === null || reduce || isTouch()) {
       els.forEach((el, i) => {
-        if (el) gsap.set(el, { scale: i === active ? 1 : INACTIVE_SCALE });
+        if (el)
+          gsap.set(el, {
+            scale: i === active || isTouch() ? 1 : INACTIVE_SCALE,
+          });
       });
       shown.current = active;
       return;
@@ -314,6 +322,10 @@ export default function VoyagesScroll({
     gsap.registerPlugin(Observer, ScrollToPlugin);
     goToRef.current = goTo;
     if (SCROLL_MODE !== "guided") return; // voir l'effet « scroll amorti » plus bas
+    // Écrans tactiles : scroll natif et libre, la photo active suit le centre de l'écran. Pas
+    // de recentrage au redimensionnement non plus : la barre d'adresse qui se replie en
+    // scrollant déclenche des « resize », qui feraient sauter la page.
+    if (isTouch()) return;
     // Un geste reçu pendant le défilement est gardé pour après, sauf s'il arrive dans les
     // 350 ms qui suivent le précédent : c'est alors le même geste, découpé en deux (un geste
     // lent avec une micro-pause), et l'enchaîner ferait défiler une photo « toute seule ».
@@ -347,14 +359,17 @@ export default function VoyagesScroll({
     };
     window.addEventListener("wheel", onWheel, { passive: false });
 
-    // Écrans tactiles : glisser le doigt vers le haut ou le bas.
+    // Écran tactile sur un ordinateur : un glissé = une photo, décidée quand le doigt se lève (vers le haut →
+    // la suivante, vers le bas → la précédente). Pendant que le doigt est posé, les navigateurs
+    // mobiles bloquent le défilement : lancé plus tôt, il resterait figé.
     const observer = Observer.create({
       target: window,
       type: "touch",
-      tolerance: 10,
       preventDefault: true,
-      onUp: () => step(1),
-      onDown: () => step(-1),
+      onRelease: (self) => {
+        const dy = (self.y ?? 0) - (self.startY ?? 0);
+        if (Math.abs(dy) > 24) step(dy < 0 ? 1 : -1);
+      },
     });
     const onKey = (e: KeyboardEvent) => {
       if (["ArrowDown", "PageDown", " "].includes(e.key)) {
@@ -434,22 +449,23 @@ export default function VoyagesScroll({
       </p>
 
       {/* Photos : centrées, l'active en pleine taille, les autres réduites */}
-      {/* Haut : une marge fixe sous l'en-tête, la première image ne peut pas monter plus haut.
+      {/* Haut : de quoi centrer la première image à l'écran (15svh sur ordinateur, plus sur
+          mobile où les images sont moins hautes), jamais moins de 88px sous l'en-tête.
           Bas : une demi-hauteur d'écran, pour que la dernière image puisse arriver au centre. */}
-      <main className="flex flex-col items-center px-4 pb-[50dvh] pt-[max(15dvh,88px)]">
+      <main className="flex flex-col items-center px-4 pb-[50svh] pt-[max(88px,calc(50svh-min(808px,77.5svh,100vw-32px)/2.214))]">
         {voyages.map((v, i) => (
           <div
             key={v.image.src}
             ref={(el) => {
               frames.current[i] = el;
             }}
-            className="w-full origin-center"
+            // Rapproche les images pour compenser l'espace laissé par la réduction (~56px entre
+            // deux) ; au doigt, toutes en pleine taille, un vrai espace entre elles.
+            className="-my-[1.5svh] w-full origin-center pointer-coarse:my-4 pointer-coarse:transform-none!"
             style={{
               // 808px de large comme dans la maquette, mais jamais plus de 70 % de la hauteur
               // d'écran : les photos du dessus et du dessous restent toujours visibles.
-              maxWidth: `min(${ACTIVE_WIDTH}px, calc(70dvh * ${FRAME_RATIO}))`,
-              // Rapproche les images pour compenser l'espace laissé par la réduction (~56px entre deux).
-              marginBlock: "-1.5dvh",
+              maxWidth: `min(${ACTIVE_WIDTH}px, calc(70svh * ${FRAME_RATIO}))`,
               // État de départ rendu côté serveur (évite un flash avant GSAP) ; ensuite GSAP gère l'échelle.
               transform:
                 i === initialIndex ? undefined : `scale(${INACTIVE_SCALE})`,

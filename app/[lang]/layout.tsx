@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import ClickSounds from "../components/ClickSounds";
 import LangProvider from "../components/LangProvider";
 import Loader, { LOADER_SEEN_SCRIPT } from "../components/Loader";
+import { Analytics } from "@vercel/analytics/next";
 import { hasLocale, locales } from "../i18n";
 import "../globals.css";
 
@@ -92,6 +93,8 @@ export default async function RootLayout({
           <ClickSounds />
           {children}
         </LangProvider>
+        {/* Mesure d'audience Vercel : anonyme, sans cookie. */}
+        <Analytics />
       </body>
     </html>
   );

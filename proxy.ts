@@ -21,6 +21,7 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Pas les fichiers internes de Next, ni les fichiers publics (images, sons, favicon…).
-  matcher: ["/((?!_next|.*\\..*).*)"],
+  // Pas les fichiers internes de Next et de Vercel (mesure d’audience), ni les fichiers
+  // publics (images, sons, favicon…).
+  matcher: ["/((?!_next|_vercel|.*\\..*).*)"],
 };

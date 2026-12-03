@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import gsap from "gsap";
 import Logo from "./Logo";
 import VoyagesGallery, { type GalleryApi } from "./VoyagesGallery";
+import VoyagesGrid from "./VoyagesGrid";
 import VoyagesScroll from "./VoyagesScroll";
 import Image from "next/image";
 import { soundtrack, voyages } from "../content/voyages";
@@ -20,6 +21,13 @@ const VOLUME = 0.8;
 const FADE = 1.5; // fondu d'entrée et de sortie de la musique, en secondes
 
 type Mode = "defilement" | "galerie";
+/** Téléphone : la galerie devient une grille libre sur deux colonnes (voir VoyagesGrid). */
+const PHONE = "(max-width: 767px)";
+const subscribePhone = (cb: () => void) => {
+  const mq = window.matchMedia(PHONE);
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+};
 const MODES: { id: Mode; label: "modeScroll" | "modeGallery" }[] = [
   { id: "defilement", label: "modeScroll" },
   { id: "galerie", label: "modeGallery" },
@@ -28,7 +36,8 @@ const MODES: { id: Mode; label: "modeScroll" | "modeGallery" }[] = [
 /**
  * Section « Je prends place » : mes voyages, en deux modes.
  * - Défilement : les photos une par une, guidées au scroll.
- * - Galerie : toutes les photos sur une toile qu'on explore en la faisant glisser.
+ * - Galerie : toutes les photos sur une toile qu'on explore en la faisant glisser ; sur
+ *   téléphone, une grille libre sur deux colonnes qu'on parcourt au scroll.
  * L'en-tête (logo, son, fermer) et le sélecteur de mode restent fixes au-dessus des deux,
  * et la bande-son continue d'un mode à l'autre.
  */
@@ -38,6 +47,11 @@ export default function Voyages() {
   const href = useHref();
   const home = href("/");
   const [mode, setMode] = useState<Mode>("defilement");
+  const phone = useSyncExternalStore(
+    subscribePhone,
+    () => window.matchMedia(PHONE).matches,
+    () => false,
+  );
   // Réglage son global (mémorisé, partagé avec le reste du site).
   const soundOn = useSoundOn();
   const player = useRef<TrackPlayer | null>(null);
@@ -214,13 +228,17 @@ export default function Voyages() {
       <div
         aria-hidden
         className={`pointer-events-none fixed inset-x-0 top-0 z-10 h-24 bg-gradient-to-b from-background via-background/70 to-transparent transition-opacity duration-500 ${
-          mode === "galerie" ? "opacity-100" : "opacity-0"
+          // Sur mobile, les photos passent sous l'en-tête aussi en défilement : le fondu reste.
+          mode === "galerie" ? "opacity-100" : "opacity-100 md:opacity-0"
         }`}
       />
       <header className="fixed inset-x-0 top-0 z-20 flex items-center justify-between px-4 pt-[13px] md:px-10">
         <Logo />
         <div className="flex items-center gap-2">
-          <LangToggle className="mr-2" />
+          {/* Pas de choix de langue sur mobile : la place manque à côté du son et de « Fermer ». */}
+          <div className="mr-2 hidden md:block">
+            <LangToggle />
+          </div>
           <SoundToggle />
           <Link
             href={home}
@@ -238,6 +256,12 @@ export default function Voyages() {
             initialIndex={startIndex}
             onActiveChange={onActiveChange}
             onReady={onScrollReady}
+          />
+        ) : phone ? (
+          <VoyagesGrid
+            focusIndex={startIndex}
+            apiRef={gallery}
+            onOpen={(i) => switchTo("defilement", i)}
           />
         ) : (
           <VoyagesGallery
