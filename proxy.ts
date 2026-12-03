@@ -8,6 +8,8 @@ import { NextResponse, type NextRequest } from "next/server";
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   if (pathname === "/en" || pathname.startsWith("/en/")) return;
+  // Images générées (partage, icônes) : Next les sert sous /fr/…, on les laisse passer.
+  if (/^\/fr\/.*(opengraph-image|twitter-image|icon|apple-icon)(-\w+)?$/.test(pathname)) return;
 
   const url = request.nextUrl.clone();
   if (pathname === "/fr" || pathname.startsWith("/fr/")) {

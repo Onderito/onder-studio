@@ -80,6 +80,7 @@ const copy = {
       </>
     ),
     endCta: "Je prends place →",
+    legal: "Mentions légales",
   },
   en: {
     intro: (
@@ -133,6 +134,7 @@ const copy = {
       </>
     ),
     endCta: "Take a seat →",
+    legal: "Legal notice",
   },
 };
 
@@ -308,6 +310,17 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
             {c.endCta}
           </Link>
         </section>
+
+        {/* Pied de page : lien discret vers les mentions légales */}
+        <footer className="mt-24">
+          <Link
+            href={localePath(lang, "/mentions-legales")}
+            data-click-sound
+            className="text-muted transition-colors duration-300 ease-[var(--ease-power2-out)] hover:text-foreground"
+          >
+            {c.legal}
+          </Link>
+        </footer>
       </div>
     </main>
   );

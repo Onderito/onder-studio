@@ -8,12 +8,12 @@ export async function generateMetadata({
   const { lang } = await params;
   return lang === "en"
     ? {
-        title: "Travels · Onder Studio",
+        title: "Travels",
         description: "My travels, told through images and music.",
         alternates: { languages: { fr: "/voyages", en: "/en/voyages" } },
       }
     : {
-        title: "Voyages · Onder Studio",
+        title: "Voyages",
         description: "Mes voyages, racontés en images et en musique.",
         alternates: { languages: { fr: "/voyages", en: "/en/voyages" } },
       };

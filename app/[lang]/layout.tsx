@@ -26,16 +26,47 @@ export function generateStaticParams() {
   return locales.map((lang) => ({ lang }));
 }
 
+/**
+ * Titre et description : ce qui s'affiche dans l'onglet, dans les résultats Google (le lien
+ * bleu et les deux lignes grises dessous) et dans l'aperçu quand on partage le lien.
+ */
+const SEO = {
+  fr: {
+    title: "Önder Ulas · Design engineer indépendant",
+    description:
+      "Design engineer indépendant. Je conçois et développe des sites de A à Z, de la direction artistique à la mise en ligne.",
+  },
+  en: {
+    title: "Önder Ulas · Independent design engineer",
+    description:
+      "Independent design engineer. I design and build websites from A to Z, from art direction to launch.",
+  },
+};
+
 export async function generateMetadata({
   params,
 }: LayoutProps<"/[lang]">): Promise<Metadata> {
   const { lang } = await params;
+  const seo = SEO[lang === "en" ? "en" : "fr"];
   return {
-    title: "Onder Studio",
-    description: "Portfolio",
+    // Adresse du site, pour les liens absolus des images de partage (domaine de prod sur Vercel).
+    metadataBase: new URL(
+      process.env.VERCEL_PROJECT_PRODUCTION_URL
+        ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+        : "http://localhost:3000",
+    ),
+    // Les autres pages donnent juste leur nom : « Voyages · Önder Studio ».
+    title: { default: seo.title, template: "%s · Önder Studio" },
+    description: seo.description,
     // Indique aux moteurs de recherche l'autre langue de chaque page.
     alternates: { languages: { fr: "/", en: "/en" } },
-    openGraph: { locale: lang === "en" ? "en_US" : "fr_FR" },
+    openGraph: {
+      type: "website",
+      siteName: "Önder Studio",
+      title: seo.title,
+      description: seo.description,
+      locale: lang === "en" ? "en_US" : "fr_FR",
+    },
   };
 }
 

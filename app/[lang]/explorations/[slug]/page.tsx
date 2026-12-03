@@ -35,7 +35,7 @@ export async function generateMetadata({
   const e = hasLocale(lang) ? getExploration(slug, lang) : undefined;
   return e
     ? {
-        title: `${e.title} · Onder Studio`,
+        title: e.title,
         description: e.intro,
         alternates: {
           languages: {
