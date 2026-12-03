@@ -3,15 +3,17 @@
 /*
  * Sons de l'interface.
  *
- * - Réglage global « son activé / coupé », mémorisé d'une page à l'autre (localStorage) et
- *   partagé par tous les boutons son (useSoundOn).
+ * - Réglage global « son activé / coupé », partagé par tous les boutons son (useSoundOn).
+ *   Mémorisé le temps de la visite seulement (sessionStorage) : chaque nouvelle visite
+ *   repart avec le son activé.
  * - playClick() : le clic du site, joué avec la Web Audio API (aucune latence), une hauteur
  *   légèrement différente à chaque fois (±3 %) pour qu'on ne sente pas la répétition.
  */
 
 import { useSyncExternalStore } from "react";
 
-const STORAGE_KEY = "onder-sound";
+// Nouvelle clé : l'ancien réglage, gardé pour toujours (localStorage), ne compte plus.
+const STORAGE_KEY = "onder-sound-visit";
 const CLICK_SRC = "/audio/ui/click.wav";
 /** Volume du clic : il doit se sentir plus que s'entendre. */
 const CLICK_VOLUME = 0.35;
@@ -22,7 +24,8 @@ const listeners = new Set<() => void>();
 let soundOn = true;
 if (typeof window !== "undefined") {
   try {
-    soundOn = localStorage.getItem(STORAGE_KEY) !== "off";
+    soundOn = sessionStorage.getItem(STORAGE_KEY) !== "off";
+    localStorage.removeItem("onder-sound");
   } catch {
     // Stockage indisponible (navigation privée…) : son activé par défaut.
   }
@@ -35,7 +38,7 @@ export function isSoundOn() {
 export function setSoundOn(on: boolean) {
   soundOn = on;
   try {
-    localStorage.setItem(STORAGE_KEY, on ? "on" : "off");
+    sessionStorage.setItem(STORAGE_KEY, on ? "on" : "off");
   } catch {}
   listeners.forEach((l) => l());
 }
