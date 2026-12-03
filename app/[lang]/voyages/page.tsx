@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import PageReveal from "../../components/PageReveal";
 import Voyages from "../../components/Voyages";
 
 export async function generateMetadata({
@@ -20,11 +19,5 @@ export async function generateMetadata({
 }
 
 export default function VoyagesPage() {
-  return (
-    <>
-      {/* Fait apparaître le « Studio. » du logo (caché en CSS avant son entrée). */}
-      <PageReveal />
-      <Voyages />
-    </>
-  );
+  return <Voyages />;
 }

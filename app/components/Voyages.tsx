@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import gsap from "gsap";
-import Logo from "./Logo";
 import VoyagesGallery, { type GalleryApi } from "./VoyagesGallery";
 import VoyagesGrid from "./VoyagesGrid";
 import VoyagesScroll from "./VoyagesScroll";
@@ -38,7 +37,7 @@ const MODES: { id: Mode; label: "modeScroll" | "modeGallery" }[] = [
  * - Défilement : les photos une par une, guidées au scroll.
  * - Galerie : toutes les photos sur une toile qu'on explore en la faisant glisser ; sur
  *   téléphone, une grille libre sur deux colonnes qu'on parcourt au scroll.
- * L'en-tête (logo, son, fermer) et le sélecteur de mode restent fixes au-dessus des deux,
+ * L'en-tête (fermer, son) et le sélecteur de mode restent fixes au-dessus des deux,
  * et la bande-son continue d'un mode à l'autre.
  */
 export default function Voyages() {
@@ -223,8 +222,8 @@ export default function Voyages() {
 
   return (
     <div className="relative min-h-dvh">
-      {/* En-tête : logo à gauche, son et fermeture à droite. En galerie, un fondu du fond
-          passe derrière pour que le logo et les boutons restent lisibles sur les photos. */}
+      {/* En-tête : fermeture à gauche, son à droite. En galerie, un fondu du fond
+          passe derrière pour que les boutons restent lisibles sur les photos. */}
       <div
         aria-hidden
         className={`pointer-events-none fixed inset-x-0 top-0 z-10 h-24 bg-gradient-to-b from-background via-background/70 to-transparent transition-opacity duration-500 ${
@@ -232,21 +231,24 @@ export default function Voyages() {
           mode === "galerie" ? "opacity-100" : "opacity-100 md:opacity-0"
         }`}
       />
+      {/* Pas de logo ici : « Fermer » prend sa place à gauche, le son et la langue à droite. */}
       <header className="fixed inset-x-0 top-0 z-20 flex items-center justify-between px-4 pt-[13px] md:px-10">
-        <Logo />
+        {/* Fond plein (le gris clair du bouton posé sur le fond de page), pas transparent :
+            sur mobile, les photos passent dessous. */}
+        <Link
+          href={home}
+          data-click-sound
+          className="flex h-9 w-20 items-center justify-center rounded-[4px] border-[0.3px] border-[#d9d9d9] bg-[#f0f0ee] text-foreground transition-colors duration-300 ease-[var(--ease-power2-out)] hover:bg-[#e9e9e8]"
+        >
+          {t.close}
+        </Link>
         <div className="flex items-center gap-2">
-          {/* Pas de choix de langue sur mobile : la place manque à côté du son et de « Fermer ». */}
+          {/* Pas de choix de langue sur mobile : la place manque à côté du son. */}
           <div className="mr-2 hidden md:block">
             <LangToggle />
           </div>
-          <SoundToggle />
-          <Link
-            href={home}
-            data-click-sound
-            className="flex h-9 w-20 items-center justify-center rounded-[4px] border-[0.3px] border-[#d9d9d9] bg-muted/5 text-foreground transition-colors duration-300 ease-[var(--ease-power2-out)] hover:bg-muted/10"
-          >
-            {t.close}
-          </Link>
+          {/* Le texte du bouton s'aligne sur le bord de la page, comme « Fermer » en face. */}
+          <SoundToggle className="-mr-[10px]" />
         </div>
       </header>
 

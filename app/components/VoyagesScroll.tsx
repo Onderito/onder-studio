@@ -12,7 +12,7 @@ import { createWheelGesture } from "./wheel-gesture";
 /** Largeur de l'image au centre ; les autres sont réduites à 602px (échelle de la maquette). */
 const ACTIVE_WIDTH = 808;
 /** Tailles de la photo pour le navigateur (partagé avec le zoom galerie → défilement). */
-export const SCROLL_IMAGE_SIZES = "(min-width: 840px) 808px, 100vw";
+export const SCROLL_IMAGE_SIZES = "(min-width: 840px) 808px, calc(100vw - 32px)";
 /** Cadre de la photo active dans la maquette (808 × 730) : toutes les photos y sont recadrées. */
 const FRAME_RATIO = 808 / 730;
 const INACTIVE_SCALE = 602 / 808;
@@ -73,20 +73,49 @@ export default function VoyagesScroll({
   const activeRef = useRef(initialIndex);
   /** Vrai pendant un défilement guidé : on ignore les autres gestes et le calcul au scroll. */
   const sliding = useRef(false);
+  const list = useRef<HTMLElement>(null);
+  /**
+   * Position (haut et hauteur, hors échelle) de chaque photo dans la page, mesurée une fois
+   * puis à chaque changement de taille. Au scroll, on calcule tout à partir de ces valeurs :
+   * relire la page à chaque image, juste après avoir changé la taille des photos, forcerait
+   * le navigateur à tout recalculer, et c'est ce qui fait saccader.
+   */
+  const geo = useRef<{ top: number; height: number }[]>([]);
+  const measure = useCallback(() => {
+    geo.current = frames.current.map((el) =>
+      el
+        ? { top: el.offsetTop, height: el.offsetHeight }
+        : { top: 0, height: 0 },
+    );
+  }, []);
+  /**
+   * Ligne de mise au point, en px depuis le haut de l'écran : le centre de l'écran. Au doigt,
+   * il n'y a pas de grande marge sous la dernière photo : sur la fin de la page, la ligne
+   * descend jusqu'au centre de la dernière photo, pour qu'elle aussi passe en grand.
+   */
+  const focusLine = useCallback(() => {
+    const mid = window.innerHeight / 2;
+    const last = geo.current[geo.current.length - 1];
+    if (!isTouch() || !last) return mid;
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    const lastAtEnd = last.top + last.height / 2 - max;
+    if (lastAtEnd <= mid) return mid;
+    const p = gsap.utils.clamp(0, 1, 1 - (max - window.scrollY) / mid);
+    return mid + (lastAtEnd - mid) * p;
+  }, []);
 
   // --- Image active : celle dont le centre est le plus proche du centre de l'écran.
   useEffect(() => {
     let raf = 0;
+    measure();
     const update = () => {
       raf = 0;
       if (sliding.current) return;
-      const mid = window.innerHeight / 2;
+      const mid = focusLine() + window.scrollY;
       let best = 0;
       let bestDist = Infinity;
-      frames.current.forEach((el, i) => {
-        if (!el) return;
-        const r = el.getBoundingClientRect();
-        const d = Math.abs(r.top + r.height / 2 - mid);
+      geo.current.forEach((g, i) => {
+        const d = Math.abs(g.top + g.height / 2 - mid);
         if (d < bestDist) {
           bestDist = d;
           best = i;
@@ -111,9 +140,16 @@ export default function VoyagesScroll({
         : 0,
     );
     update();
+    // Nouvelle mesure quand la colonne change de taille (rotation, police chargée…).
+    const resized = new ResizeObserver(() => {
+      measure();
+      onScroll();
+    });
+    if (list.current) resized.observe(list.current);
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
     return () => {
+      resized.disconnect();
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
       cancelAnimationFrame(raf);
@@ -156,31 +192,40 @@ export default function VoyagesScroll({
   useEffect(() => {
     if (!isTouch()) return;
     let raf = 0;
+    /** Dernière échelle posée sur chaque photo : on ne réécrit que ce qui change. */
+    const applied: number[] = [];
     const update = () => {
       raf = 0;
-      const mid = window.innerHeight / 2;
-      for (const el of frames.current) {
-        if (!el) continue;
-        // offsetTop ignore l'échelle : la position ne bouge pas quand la photo grandit.
-        const center = el.offsetTop + el.offsetHeight / 2 - window.scrollY;
+      if (!geo.current.length) measure();
+      const mid = focusLine();
+      const y = window.scrollY;
+      geo.current.forEach((g, i) => {
+        const el = frames.current[i];
+        if (!el) return;
+        const center = g.top + g.height / 2 - y;
         // 1 au centre, 0 à une hauteur de photo du centre et au-delà, avec une courbe douce.
-        const t = Math.max(0, 1 - Math.abs(center - mid) / el.offsetHeight);
+        const t = Math.max(0, 1 - Math.abs(center - mid) / g.height);
         const eased = t * t * (3 - 2 * t);
-        el.style.transform = `scale(${TOUCH_SCALE + (1 - TOUCH_SCALE) * eased})`;
-      }
+        const scale =
+          Math.round((TOUCH_SCALE + (1 - TOUCH_SCALE) * eased) * 1000) / 1000;
+        if (applied[i] === scale) return;
+        applied[i] = scale;
+        el.style.transform = `scale(${scale})`;
+      });
     };
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(update);
     };
     update();
+    const resized = new ResizeObserver(onScroll);
+    if (list.current) resized.observe(list.current);
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
     return () => {
       cancelAnimationFrame(raf);
+      resized.disconnect();
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
     };
-  }, []);
+  }, [measure, focusLine]);
 
   // --- Parent : photo active, et position de la photo d'arrivée une fois en place.
   useEffect(() => {
@@ -483,8 +528,12 @@ export default function VoyagesScroll({
       {/* Photos : centrées, l'active en pleine taille, les autres réduites */}
       {/* Haut : de quoi centrer la première image à l'écran (15svh sur ordinateur, plus sur
           mobile où les images sont moins hautes), jamais moins de 88px sous l'en-tête.
-          Bas : une demi-hauteur d'écran, pour que la dernière image puisse arriver au centre. */}
-      <main className="flex flex-col items-center px-4 pb-[50svh] pt-[max(88px,calc(50svh-min(808px,77.5svh,100vw-32px)/2.214))]">
+          Bas : une demi-hauteur d'écran, pour que la dernière image puisse arriver au centre ;
+          au doigt, juste de quoi passer au-dessus du sélecteur de mode (voir focusLine). */}
+      <main
+        ref={list}
+        className="flex flex-col items-center px-4 pb-[50svh] pointer-coarse:pb-24 pt-[max(88px,calc(50svh-min(808px,77.5svh,100vw-32px)/2.214))]"
+      >
         {voyages.map((v, i) => (
           <div
             key={v.image.src}
