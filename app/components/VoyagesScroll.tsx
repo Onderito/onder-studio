@@ -31,10 +31,12 @@ const SLIDE = { duration: 0.9, ease: "power3.inOut" };
  */
 const SCROLL_MODE: "guided" | "smooth" | "free" = "guided";
 /**
- * Écrans tactiles (téléphone, tablette) : scroll natif et libre, sans guidage, et toutes les
- * photos en pleine taille (l'effet d'agrandissement saccade sous le doigt).
+ * Écrans tactiles (téléphone, tablette) : scroll natif et libre, sans guidage. La taille des
+ * photos suit le scroll image par image (pas d'animation qui court après le doigt) : pleine
+ * taille au centre de l'écran, réduites à TOUCH_SCALE en s'en éloignant.
  */
 const isTouch = () => window.matchMedia("(pointer: coarse)").matches;
+const TOUCH_SCALE = 0.84;
 /** Mode "smooth" : vitesse de la molette / du trackpad (1 = natif). */
 const SMOOTH_SPEED = 0.55;
 /** Mode "smooth" : lissage (0 → 1) ; plus c'est bas, plus le défilement glisse. */
@@ -128,13 +130,12 @@ export default function VoyagesScroll({
     const reduce = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
-    // Premier affichage : on place les photos sans animation (toutes en grand au doigt).
-    if (shown.current === null || reduce || isTouch()) {
+    // Au doigt, la taille suit le scroll (effet suivant).
+    if (isTouch()) return;
+    // Premier affichage : on place les photos sans animation.
+    if (shown.current === null || reduce) {
       els.forEach((el, i) => {
-        if (el)
-          gsap.set(el, {
-            scale: i === active || isTouch() ? 1 : INACTIVE_SCALE,
-          });
+        if (el) gsap.set(el, { scale: i === active ? 1 : INACTIVE_SCALE });
       });
       shown.current = active;
       return;
@@ -149,6 +150,37 @@ export default function VoyagesScroll({
     });
     shown.current = active;
   }, [active]);
+
+  // --- Au doigt : chaque photo grandit en approchant du centre de l'écran et rapetisse en
+  //     s'en éloignant, calculé à chaque image du scroll : collé au doigt, sans retard.
+  useEffect(() => {
+    if (!isTouch()) return;
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const mid = window.innerHeight / 2;
+      for (const el of frames.current) {
+        if (!el) continue;
+        // offsetTop ignore l'échelle : la position ne bouge pas quand la photo grandit.
+        const center = el.offsetTop + el.offsetHeight / 2 - window.scrollY;
+        // 1 au centre, 0 à une hauteur de photo du centre et au-delà, avec une courbe douce.
+        const t = Math.max(0, 1 - Math.abs(center - mid) / el.offsetHeight);
+        const eased = t * t * (3 - 2 * t);
+        el.style.transform = `scale(${TOUCH_SCALE + (1 - TOUCH_SCALE) * eased})`;
+      }
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, []);
 
   // --- Parent : photo active, et position de la photo d'arrivée une fois en place.
   useEffect(() => {
@@ -460,13 +492,14 @@ export default function VoyagesScroll({
               frames.current[i] = el;
             }}
             // Rapproche les images pour compenser l'espace laissé par la réduction (~56px entre
-            // deux) ; au doigt, toutes en pleine taille, un vrai espace entre elles.
-            className="-my-[1.5svh] w-full origin-center pointer-coarse:my-4 pointer-coarse:transform-none!"
+            // deux) ; au doigt, les photos sont moins réduites, un petit espace en plus.
+            className="-my-[1.5svh] w-full origin-center will-change-transform pointer-coarse:my-1"
             style={{
               // 808px de large comme dans la maquette, mais jamais plus de 70 % de la hauteur
               // d'écran : les photos du dessus et du dessous restent toujours visibles.
               maxWidth: `min(${ACTIVE_WIDTH}px, calc(70svh * ${FRAME_RATIO}))`,
               // État de départ rendu côté serveur (évite un flash avant GSAP) ; ensuite GSAP gère l'échelle.
+              // (au doigt, l'effet de taille au scroll la remplace dès l'arrivée).
               transform:
                 i === initialIndex ? undefined : `scale(${INACTIVE_SCALE})`,
             }}
