@@ -82,6 +82,16 @@ html[data-loader-seen] [data-loader] {
     scale: 0.84;
   }
 }
+/* La première photo ne descend pas jusqu'au centre (elle part juste sous l'en-tête) : elle
+   est en grand à l'arrivée et rapetisse en sortant par le haut. */
+@keyframes voyage-focus-first {
+  from {
+    scale: 1;
+  }
+  to {
+    scale: 0.84;
+  }
+}
 /* La dernière photo ne remonte pas jusqu'au centre (peu d'espace sous elle) : elle grandit
    en entrant par le bas et reste en grand. */
 @keyframes voyage-focus-last {
@@ -100,6 +110,11 @@ html[data-loader-seen] [data-loader] {
     [data-focus-frame] > [data-focus] {
       animation: voyage-focus linear both;
       animation-timeline: --voyage-photo;
+    }
+    [data-focus-frame]:first-child > [data-focus] {
+      animation-name: voyage-focus-first;
+      animation-timing-function: ease-in-out;
+      animation-range: contain 100% exit 50%;
     }
     [data-focus-frame]:last-child > [data-focus] {
       animation-name: voyage-focus-last;

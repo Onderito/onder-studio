@@ -531,13 +531,12 @@ export default function VoyagesScroll({
       </p>
 
       {/* Photos : centrées, l'active en pleine taille, les autres réduites */}
-      {/* Haut : de quoi centrer la première image à l'écran (15svh sur ordinateur, plus sur
-          mobile où les images sont moins hautes), jamais moins de 88px sous l'en-tête.
+      {/* Haut : la première photo juste sous l'en-tête (96px), sans grand vide à l'arrivée.
           Bas : une demi-hauteur d'écran, pour que la dernière image puisse arriver au centre ;
           au doigt, juste de quoi passer au-dessus du sélecteur de mode (voir focusLine). */}
       <main
         ref={list}
-        className="flex flex-col items-center px-4 pb-[50svh] pointer-coarse:pb-24 pt-[max(88px,calc(50svh-min(808px,77.5svh,100vw-32px)/2.214))]"
+        className="flex flex-col items-center px-4 pb-[50svh] pointer-coarse:pb-24 pt-24"
       >
         {voyages.map((v, i) => (
           <div
