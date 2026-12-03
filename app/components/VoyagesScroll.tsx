@@ -5,7 +5,8 @@ import Image from "next/image";
 import gsap from "gsap";
 import { Observer } from "gsap/Observer";
 import { ScrollToPlugin } from "gsap/ScrollToPlugin";
-import { voyages, type Voyage } from "../content/voyages";
+import { voyages as voyageData, type Voyage } from "../content/voyages";
+import { useT, useVoyages } from "./LangProvider";
 import { createWheelGesture } from "./wheel-gesture";
 
 /** Largeur de l'image au centre ; les autres sont réduites à 602px (échelle de la maquette). */
@@ -56,6 +57,8 @@ export default function VoyagesScroll({
   /** Appelé une fois en place, avec le cadre de la photo d'arrivée. */
   onReady: (box: HTMLElement) => void;
 }) {
+  const t = useT();
+  const voyages = useVoyages();
   const [active, setActive] = useState(initialIndex);
   const [scrolled, setScrolled] = useState(false);
   const frames = useRef<(HTMLDivElement | null)[]>([]);
@@ -172,7 +175,7 @@ export default function VoyagesScroll({
   const pending = useRef(0);
   const goToRef = useRef<(i: number) => void>(() => {});
   const goTo = useCallback((target: number) => {
-    const i = gsap.utils.clamp(0, voyages.length - 1, target);
+    const i = gsap.utils.clamp(0, voyageData.length - 1, target);
     const el = frames.current[i];
     if (!el) return;
     sliding.current = true;
@@ -389,7 +392,7 @@ export default function VoyagesScroll({
     <div className="relative min-h-dvh" data-voyages-mode>
       {/* Liste des lieux (grands écrans) : le lieu de l'image active est allumé */}
       <nav
-        aria-label="Lieux"
+        aria-label={t.places}
         className="fixed left-10 top-1/2 z-10 hidden -translate-y-1/2 lg:block"
       >
         <ul className="flex flex-col gap-2">
@@ -427,7 +430,7 @@ export default function VoyagesScroll({
           scrolled ? "opacity-0" : "opacity-100"
         }`}
       >
-        Tu peux scroll ;)
+        {t.scrollHint}
       </p>
 
       {/* Photos : centrées, l'active en pleine taille, les autres réduites */}

@@ -2,11 +2,14 @@
  * Section « Je prends place » : mes voyages en photos.
  * Une seule liste, commune aux deux modes : l'ordre de la liste est l'index de la photo
  * (ordre du défilement), et `gallery` donne sa place sur la toile du mode galerie.
+ * Chaque texte existe en français et en anglais : voyagesIn(lang) donne la liste dans une langue.
  */
+import type { L, Locale } from "../i18n";
 
 /** Bande-son : un seul morceau qui tourne pendant toute la visite. */
 export const soundtrack = "/audio/voyages/father-ocean.m4a";
 
+/** Un voyage, avec ses textes dans une seule langue (ce qu'utilisent les composants). */
 export type Voyage = {
   /** Lieu, en noir (ex. « Mexique »). */
   place: string;
@@ -23,111 +26,178 @@ export type Voyage = {
   track?: string;
 };
 
+/** Le même voyage, avec ses textes dans les deux langues. */
+type VoyageData = Omit<Voyage, "place" | "detail" | "caption" | "image"> & {
+  place: L;
+  detail: L;
+  caption: L<[string, string]>;
+  image: Omit<Voyage["image"], "alt"> & { alt: L };
+};
+
 /** Taille de la toile du mode galerie dans la maquette. */
 export const GALLERY_SIZE = { width: 3023, height: 2182 };
 
-const photo = (name: string, width: number, height: number, alt: string) => ({
+const photo = (name: string, width: number, height: number, fr: string, en: string) => ({
   src: `/images/voyages/galerie/${name}.webp`,
   width,
   height,
-  alt,
+  alt: { fr, en },
 });
 
-export const voyages: Voyage[] = [
+export const voyages: VoyageData[] = [
   {
-    place: "Mexique", year: 2025, detail: "dans l’avion",
-    caption: ["Mon premier voyage seul, pris sur un coup de tête.", "Une Argentine à côté de moi, on a parlé tout le vol."],
-    image: photo("img-5027", 442, 590, "Vue d’avion sur la côte mexicaine"),
+    place: { fr: "Mexique", en: "Mexico" }, year: 2025, detail: { fr: "dans l’avion", en: "on the plane" },
+    caption: {
+      fr: ["Mon premier voyage seul, pris sur un coup de tête.", "Une Argentine à côté de moi, on a parlé tout le vol."],
+      en: ["My first solo trip, booked on a whim.", "An Argentinian woman sat next to me, we talked the whole flight."],
+    },
+    image: photo("img-5027", 442, 590, "Vue d’avion sur la côte mexicaine", "View of the Mexican coast from the plane"),
     gallery: { x: 1800, y: 836 },
   },
   {
-    place: "Thaïlande", year: 2026, detail: "Koh Tao",
-    caption: ["L’île parfaite. Dès que j’y ai mis les pieds, je me suis senti chez moi.", "Jour de plongée, avec quelques Français."],
-    image: photo("img-6718", 373, 497, "Colline et plage à Koh Tao, en Thaïlande"),
+    place: { fr: "Thaïlande", en: "Thailand" }, year: 2026, detail: { fr: "Koh Tao", en: "Koh Tao" },
+    caption: {
+      fr: ["L’île parfaite. Dès que j’y ai mis les pieds, je me suis senti chez moi.", "Jour de plongée, avec quelques Français."],
+      en: ["The perfect island. The moment I set foot there, I felt at home.", "Diving day, with a few French people."],
+    },
+    image: photo("img-6718", 373, 497, "Colline et plage à Koh Tao, en Thaïlande", "Hill and beach on Koh Tao, Thailand"),
     gallery: { x: 40, y: 111 },
   },
   {
-    place: "Mexique", year: 2025, detail: "Holbox",
-    caption: ["Les rencontres magnifiques que j’ai faites là-bas.", "La photo qui me rend le plus nostalgique."],
-    image: photo("img-6976", 595, 644, "Piscine sous les palmiers à Holbox, au Mexique"),
+    place: { fr: "Mexique", en: "Mexico" }, year: 2025, detail: { fr: "Holbox", en: "Holbox" },
+    caption: {
+      fr: ["Les rencontres magnifiques que j’ai faites là-bas.", "La photo qui me rend le plus nostalgique."],
+      en: ["The wonderful people I met there.", "The photo that makes me the most nostalgic."],
+    },
+    image: photo("img-6976", 595, 644, "Piscine sous les palmiers à Holbox, au Mexique", "Pool under the palm trees in Holbox, Mexico"),
     gallery: { x: 186, y: 1538 },
   },
   {
-    place: "Vietnam", year: 2026, detail: "Da Nang",
-    caption: ["Une plage pas vraiment privée. Plutôt secrète.", "Rien à raconter, elle est juste belle."],
-    image: photo("img-6998", 413, 535, "Coucher de soleil sur une plage au Vietnam"),
+    place: { fr: "Vietnam", en: "Vietnam" }, year: 2026, detail: { fr: "Da Nang", en: "Da Nang" },
+    caption: {
+      fr: ["Une plage pas vraiment privée. Plutôt secrète.", "Rien à raconter, elle est juste belle."],
+      en: ["A beach that’s not really private. More like secret.", "Nothing to say, it’s just beautiful."],
+    },
+    image: photo("img-6998", 413, 535, "Coucher de soleil sur une plage au Vietnam", "Sunset over a beach in Vietnam"),
     gallery: { x: 781, y: 656 },
   },
   {
-    place: "Vietnam", year: 2026, detail: "Dalat",
-    caption: ["Une auberge de jeunesse,", "et cette vue depuis ma chambre."],
-    image: photo("img-6841", 411, 547, "Vue de nuit depuis une auberge à Dalat"),
+    place: { fr: "Vietnam", en: "Vietnam" }, year: 2026, detail: { fr: "Dalat", en: "Dalat" },
+    caption: {
+      fr: ["Une auberge de jeunesse,", "et cette vue depuis ma chambre."],
+      en: ["A youth hostel,", "and this view from my room."],
+    },
+    image: photo("img-6841", 411, 547, "Vue de nuit depuis une auberge à Dalat", "Night view from a hostel in Dalat"),
     gallery: { x: 901, y: -46 },
   },
   {
-    place: "Vietnam", year: 2026, detail: "Hoi An",
-    caption: ["Un café aux œufs.", "Le meilleur café que j’ai jamais goûté."],
-    image: photo("vietnam-cafe-oeuf", 330, 440, "Café aux œufs vietnamien avec un arbre dessiné sur la mousse"),
+    place: { fr: "Vietnam", en: "Vietnam" }, year: 2026, detail: { fr: "Hoi An", en: "Hoi An" },
+    caption: {
+      fr: ["Un café aux œufs.", "Le meilleur café que j’ai jamais goûté."],
+      en: ["An egg coffee.", "The best coffee I’ve ever tasted."],
+    },
+    image: photo("vietnam-cafe-oeuf", 330, 440, "Café aux œufs vietnamien avec un arbre dessiné sur la mousse", "Vietnamese egg coffee with a tree drawn in the foam"),
     gallery: { x: 940, y: 1365 },
   },
   {
-    place: "Vietnam", year: 2026, detail: "Da Nang",
-    caption: ["Bonjour, monsieur le singe.", "Vraiment bien posé, lui."],
-    image: photo("vietnam-singe", 330, 440, "Un macaque assis sur une poutre, sur fond de ciel bleu"),
+    place: { fr: "Vietnam", en: "Vietnam" }, year: 2026, detail: { fr: "Da Nang", en: "Da Nang" },
+    caption: {
+      fr: ["Bonjour, monsieur le singe.", "Vraiment bien posé, lui."],
+      en: ["Hello, Mister Monkey.", "Really chilling, this one."],
+    },
+    image: photo("vietnam-singe", 330, 440, "Un macaque assis sur une poutre, sur fond de ciel bleu", "A macaque sitting on a beam against a blue sky"),
     gallery: { x: 2565, y: 900 },
   },
   {
-    place: "France", year: 2025, detail: "ma campagne",
-    caption: ["Ma campagne.", "Celle où je marche quand j’ai besoin d’air."],
-    image: photo("img-7744", 449, 577, "Chemin bordé d’arbres dans ma campagne"),
+    place: { fr: "France", en: "France" }, year: 2026, detail: { fr: "ma campagne", en: "my countryside" },
+    caption: {
+      fr: ["Ma campagne.", "Celle où je marche quand j’ai besoin d’air."],
+      en: ["My countryside.", "Where I walk when I need some air."],
+    },
+    image: photo("img-7744", 449, 577, "Chemin bordé d’arbres dans ma campagne", "Tree-lined path in my countryside"),
     gallery: { x: 1768, y: 51 },
   },
   {
-    place: "Canada", year: 2025, detail: "Montréal",
-    caption: ["Mon premier séjour au Canada.", "Je me suis arrêté rien que pour cette allée."],
-    image: photo("img-5360", 418, 557, "Rue embouteillée entre les arbres à Montréal"),
+    place: { fr: "Canada", en: "Canada" }, year: 2025, detail: { fr: "Montréal", en: "Montreal" },
+    caption: {
+      fr: ["Mon premier séjour au Canada.", "Je me suis arrêté rien que pour cette allée."],
+      en: ["My first time in Canada.", "I stopped just for this tree-lined street."],
+    },
+    image: photo("img-5360", 418, 557, "Rue embouteillée entre les arbres à Montréal", "Busy street between the trees in Montreal"),
     gallery: { x: 2565, y: 81 },
   },
   {
-    place: "Indonésie", year: 2026, detail: "Bali",
-    caption: ["Savaya, à Uluwatu.", "Je l’avais vue cent fois sur TikTok. En vrai, c’était autre chose."],
-    image: photo("img-7604", 403, 473, "Le cube bleu illuminé du Savaya, à Bali"),
+    place: { fr: "Indonésie", en: "Indonesia" }, year: 2026, detail: { fr: "Bali", en: "Bali" },
+    caption: {
+      fr: ["Savaya, à Uluwatu.", "Je l’avais vue cent fois sur TikTok. En vrai, c’était autre chose."],
+      en: ["Savaya, in Uluwatu.", "I’d seen it a hundred times on TikTok. In real life, it was something else."],
+    },
+    image: photo("img-7604", 403, 473, "Le cube bleu illuminé du Savaya, à Bali", "Savaya’s glowing blue cube in Bali"),
     gallery: { x: 111, y: 857 },
   },
   {
-    place: "Indonésie", year: 2026, detail: "Bali",
-    caption: ["Un bowl sucré à Bali.", "Très bon, et très healthy."],
-    image: photo("bali-bol", 330, 352, "Bowl de porridge, banane et biscuit Lotus, avec un café glacé"),
+    place: { fr: "Indonésie", en: "Indonesia" }, year: 2026, detail: { fr: "Bali", en: "Bali" },
+    caption: {
+      fr: ["Un bowl sucré à Bali.", "Très bon, et très healthy."],
+      en: ["A sweet bowl in Bali.", "Really good, and really healthy."],
+    },
+    image: photo("bali-bol", 330, 352, "Bowl de porridge, banane et biscuit Lotus, avec un café glacé", "Porridge bowl with banana and a Lotus biscuit, with an iced coffee"),
     gallery: { x: 1387, y: 130 },
   },
   {
-    place: "Mes amis", year: 2026, detail: "",
-    caption: ["Mes amis les plus proches.", "Rien de plus à dire."],
-    image: photo("img-6216", 473, 355, "Photo de groupe avec mes amis les plus proches"),
+    place: { fr: "Mes amis", en: "My friends" }, year: 2026, detail: { fr: "", en: "" },
+    caption: {
+      fr: ["Mes amis les plus proches.", "Rien de plus à dire."],
+      en: ["My closest friends.", "Nothing more to say."],
+    },
+    image: photo("img-6216", 473, 355, "Photo de groupe avec mes amis les plus proches", "Group photo with my closest friends"),
     gallery: { x: 1275, y: 896 },
   },
   {
-    place: "Thaïlande", year: 2026, detail: "Phuket",
-    caption: ["Le ciel, un jet-ski, la mer.", "Je me suis senti tellement libre."],
-    image: photo("img-7255", 430, 573, "Coucher de soleil rose et jet-ski à Phuket"),
+    place: { fr: "Thaïlande", en: "Thailand" }, year: 2026, detail: { fr: "Phuket", en: "Phuket" },
+    caption: {
+      fr: ["Le ciel, un jet-ski, la mer.", "Je me suis senti tellement libre."],
+      en: ["The sky, a jet ski, the sea.", "I felt so free."],
+    },
+    image: photo("img-7255", 430, 573, "Coucher de soleil rose et jet-ski à Phuket", "Pink sunset and a jet ski in Phuket"),
     gallery: { x: 1512, y: 1538 },
   },
   {
-    place: "Thaïlande", year: 2026, detail: "Bangkok",
-    caption: ["Un rooftop à Bangkok, de la house dans les oreilles.", "Un sentiment incroyable."],
-    image: photo("bangkok-rooftop", 330, 440, "Rooftop de nuit à Bangkok sous une lumière rouge, enceintes illuminées"),
+    place: { fr: "Thaïlande", en: "Thailand" }, year: 2026, detail: { fr: "Bangkok", en: "Bangkok" },
+    caption: {
+      fr: ["Un rooftop à Bangkok, de la house dans les oreilles.", "Un sentiment incroyable."],
+      en: ["A rooftop in Bangkok, house music in my ears.", "An incredible feeling."],
+    },
+    image: photo("bangkok-rooftop", 330, 440, "Rooftop de nuit à Bangkok sous une lumière rouge, enceintes illuminées", "Bangkok rooftop at night under red light, with glowing speakers"),
     gallery: { x: 498, y: 150 },
   },
   {
-    place: "Mexique", year: 2025, detail: "Holbox",
-    caption: ["PSG 5–0 Inter. La première Ligue des champions.", "J’étais l’homme le plus heureux du monde."],
-    image: photo("img-5265", 380, 388, "Allongé devant une fresque à Holbox, en maillot du PSG"),
+    place: { fr: "Mexique", en: "Mexico" }, year: 2025, detail: { fr: "Holbox", en: "Holbox" },
+    caption: {
+      fr: ["PSG 5–0 Inter. La première Ligue des champions.", "J’étais l’homme le plus heureux du monde."],
+      en: ["PSG 5–0 Inter. The first Champions League.", "I was the happiest man in the world."],
+    },
+    image: photo("img-5265", 380, 388, "Allongé devant une fresque à Holbox, en maillot du PSG", "Lying in front of a mural in Holbox, in a PSG jersey"),
     gallery: { x: 2015, y: 1779 },
   },
   {
-    place: "New York", year: 2025, detail: "Times Square",
-    caption: ["Petite séance photo en plein Times Square.", "Je me sentais comme Spider-Man. Le personnage principal."],
-    image: photo("img-5f36", 453, 603, "Times Square de nuit"),
+    place: { fr: "New York", en: "New York" }, year: 2025, detail: { fr: "Times Square", en: "Times Square" },
+    caption: {
+      fr: ["Petite séance photo en plein Times Square.", "Je me sentais comme Spider-Man. Le personnage principal."],
+      en: ["A little photo shoot right in Times Square.", "I felt like Spider-Man. The main character."],
+    },
+    image: photo("img-5f36", 453, 603, "Times Square de nuit", "Times Square at night"),
     gallery: { x: 2570, y: 1615 },
   },
 ];
+
+/** Les voyages avec leurs textes dans une langue. */
+export function voyagesIn(lang: Locale): Voyage[] {
+  return voyages.map((v) => ({
+    ...v,
+    place: v.place[lang],
+    detail: v.detail[lang],
+    caption: v.caption[lang],
+    image: { ...v.image, alt: v.image.alt[lang] },
+  }));
+}

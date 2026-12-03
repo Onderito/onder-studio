@@ -11,6 +11,8 @@ import Image from "next/image";
 import { soundtrack, voyages } from "../content/voyages";
 import { SCROLL_IMAGE_SIZES } from "./VoyagesScroll";
 import { FilePlayer, type TrackPlayer } from "./audio-players";
+import LangToggle from "./LangToggle";
+import { useHref, useT } from "./LangProvider";
 import SoundToggle from "./SoundToggle";
 import { useSoundOn } from "./sound";
 
@@ -18,9 +20,9 @@ const VOLUME = 0.8;
 const FADE = 1.5; // fondu d'entrée et de sortie de la musique, en secondes
 
 type Mode = "defilement" | "galerie";
-const MODES: { id: Mode; label: string }[] = [
-  { id: "defilement", label: "Défilement" },
-  { id: "galerie", label: "Galerie" },
+const MODES: { id: Mode; label: "modeScroll" | "modeGallery" }[] = [
+  { id: "defilement", label: "modeScroll" },
+  { id: "galerie", label: "modeGallery" },
 ];
 
 /**
@@ -32,6 +34,9 @@ const MODES: { id: Mode; label: string }[] = [
  */
 export default function Voyages() {
   const router = useRouter();
+  const t = useT();
+  const href = useHref();
+  const home = href("/");
   const [mode, setMode] = useState<Mode>("defilement");
   // Réglage son global (mémorisé, partagé avec le reste du site).
   const soundOn = useSoundOn();
@@ -77,11 +82,11 @@ export default function Voyages() {
   // --- Échap : retour à l'accueil.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") router.push("/");
+      if (e.key === "Escape") router.push(home);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [router]);
+  }, [router, home]);
 
   // --- Changement de mode.
   //     Défilement → galerie : le défilement s'efface, puis la galerie fait son entrée
@@ -215,13 +220,14 @@ export default function Voyages() {
       <header className="fixed inset-x-0 top-0 z-20 flex items-center justify-between px-4 pt-[13px] md:px-10">
         <Logo />
         <div className="flex items-center gap-2">
+          <LangToggle className="mr-2" />
           <SoundToggle />
           <Link
-            href="/"
+            href={home}
             data-click-sound
             className="flex h-9 w-20 items-center justify-center rounded-[4px] border-[0.3px] border-[#d9d9d9] bg-muted/5 text-foreground transition-colors duration-300 ease-[var(--ease-power2-out)] hover:bg-muted/10"
           >
-            Fermer
+            {t.close}
           </Link>
         </div>
       </header>
@@ -277,7 +283,7 @@ export default function Voyages() {
       <div className="fixed inset-x-0 bottom-6 z-20 flex justify-center md:bottom-10">
         <div
           role="radiogroup"
-          aria-label="Affichage"
+          aria-label={t.view}
           className="relative isolate grid grid-cols-2 rounded-[6px] border-[0.3px] border-[#d9d9d9] bg-background/80 p-[3px] backdrop-blur-md"
         >
           <span
@@ -298,7 +304,7 @@ export default function Voyages() {
                 mode === m.id ? "text-foreground" : "text-muted hover:text-foreground"
               }`}
             >
-              {m.label}
+              {t[m.label]}
             </button>
           ))}
         </div>

@@ -1,6 +1,8 @@
 /* Contenu d'une exploration : utilisé par sa page et par le panneau qui s'ouvre depuis l'accueil. */
 import Image from "next/image";
 import type { Exploration, ExplorationImage } from "../content/explorations";
+import { ui } from "../content/ui";
+import type { Locale } from "../i18n";
 
 /** Même bordure 0.5px et même ombre douce que les photos de la page Voyages. */
 const FRAME =
@@ -10,9 +12,12 @@ const FRAME =
 function Visual({
   image,
   priority,
+  soon,
 }: {
   image: ExplorationImage;
   priority?: boolean;
+  /** « image à venir », dans la langue de la page. */
+  soon: string;
 }) {
   if ("src" in image) {
     return (
@@ -46,7 +51,7 @@ function Visual({
         />
       </svg>
       <p className="font-hand px-6 text-center text-muted">
-        image à venir : {image.placeholder}
+        {soon} : {image.placeholder}
       </p>
     </div>
   );
@@ -67,10 +72,13 @@ function Bullet() {
 export default function ExplorationContent({
   e,
   revealAttr,
+  lang,
 }: {
   e: Exploration;
   revealAttr: "data-reveal" | "data-sheet-item";
+  lang: Locale;
 }) {
+  const t = ui[lang];
   const reveal = { [revealAttr]: "" };
   // Annotations en Caveat : leur propre entrée sur la page, celle des blocs dans le panneau.
   const hand = { [revealAttr === "data-reveal" ? "data-reveal-hand" : "data-sheet-item"]: "" };
@@ -78,7 +86,7 @@ export default function ExplorationContent({
     <>
       {/* Présentation */}
       <section {...reveal} className="mt-[120px] flex flex-col">
-        <p className="text-muted">Exploration personnelle</p>
+        <p className="text-muted">{t.personalExploration}</p>
         <h1 className="mt-[2px] font-medium text-foreground">{e.title}</h1>
         <p className="mt-8 max-w-[660px] text-muted">{e.intro}</p>
         {/* Infos du projet */}
@@ -93,12 +101,12 @@ export default function ExplorationContent({
       </section>
 
       <figure {...reveal} className="mt-12">
-        <Visual image={e.hero} priority />
+        <Visual image={e.hero} priority soon={t.imageSoon} />
       </figure>
 
       {/* Le point de départ */}
       <section {...reveal} className="mt-24 flex flex-col">
-        <h2 className="font-medium text-foreground">Le point de départ</h2>
+        <h2 className="font-medium text-foreground">{t.startingPoint}</h2>
         {e.context.map((t, i) => (
           <p key={i} className="mt-4 max-w-[660px] text-muted">
             {t}
@@ -108,7 +116,7 @@ export default function ExplorationContent({
 
       {/* Mes choix */}
       <section {...reveal} className="mt-24 flex flex-col">
-        <h2 className="font-medium text-foreground">Mes choix</h2>
+        <h2 className="font-medium text-foreground">{t.choices}</h2>
         <div className="mt-8 flex flex-col gap-16">
           {e.choices.map((c) => (
             <article key={c.title} className="flex flex-col">
@@ -120,7 +128,7 @@ export default function ExplorationContent({
                 </div>
               </div>
               <figure className="relative mt-6">
-                <Visual image={c.image} />
+                <Visual image={c.image} soon={t.imageSoon} />
                 {/* Annotation dans la marge (grands écrans), en dehors des lignes guides */}
                 {c.note && (
                   <figcaption
@@ -139,7 +147,7 @@ export default function ExplorationContent({
       {/* Ce que j'en retiens (section masquée tant qu'elle est vide) */}
       {e.takeaway.length > 0 && (
         <section {...reveal} className="mt-24 flex flex-col">
-          <h2 className="font-medium text-foreground">Ce que j’en retiens</h2>
+          <h2 className="font-medium text-foreground">{t.takeaway}</h2>
           {e.takeaway.map((t, i) => (
             <p key={i} className="mt-4 max-w-[660px] text-muted">
               {t}

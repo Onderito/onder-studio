@@ -5,10 +5,12 @@ import gsap from "gsap";
 import ExplorationContent from "./ExplorationContent";
 import ProjectList from "./ProjectList";
 import {
-  explorationLinks,
-  explorations,
+  explorationHref,
+  explorationLinksIn,
+  explorationsIn,
   type Exploration,
 } from "../content/explorations";
+import { useLang, useT } from "./LangProvider";
 
 /**
  * Explorations de l'accueil : même liste que les projets ; au clic, l'exploration s'ouvre
@@ -17,6 +19,8 @@ import {
  */
 export default function ExplorationList() {
   const dialog = useRef<HTMLDialogElement>(null);
+  const lang = useLang();
+  const t = useT();
   // La dernière exploration ouverte reste affichée pendant l'animation de fermeture.
   const [active, setActive] = useState<Exploration | null>(null);
   const closing = useRef(false);
@@ -33,7 +37,7 @@ export default function ExplorationList() {
 
   const open = (href: string) => {
     const d = dialog.current;
-    const e = explorations.find((x) => `/explorations/${x.slug}` === href);
+    const e = explorationsIn(lang).find((x) => explorationHref(x.slug, lang) === href);
     if (!d || !e) return;
     setActive(e);
     // Le contenu est rendu au prochain rendu React : on anime juste après.
@@ -173,7 +177,7 @@ export default function ExplorationList() {
   return (
     <>
       <ProjectList
-        items={explorationLinks}
+        items={explorationLinksIn(lang)}
         variant="exploration"
         onOpen={(item) => item.href && open(item.href)}
       />
@@ -230,7 +234,7 @@ export default function ExplorationList() {
               data-click-sound
               className="cursor-pointer text-muted transition-colors duration-300 ease-[var(--ease-power2-out)] hover:text-foreground"
             >
-              Fermer
+              {t.close}
             </button>
           </div>
 
@@ -242,7 +246,7 @@ export default function ExplorationList() {
               {/* Même colonne que la page (sans les lignes guides). */}
               <div className="relative mx-auto w-full max-w-[808px] px-4 pb-16 md:pl-[18px] md:pr-3">
                 <div className="flex w-full max-w-[778px] flex-col [&>section:first-child]:mt-10">
-                  <ExplorationContent e={active} revealAttr="data-sheet-item" />
+                  <ExplorationContent e={active} revealAttr="data-sheet-item" lang={lang} />
                 </div>
               </div>
             </div>

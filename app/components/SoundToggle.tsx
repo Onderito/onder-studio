@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "./LangProvider";
 import { playClick, setSoundOn, useSoundOn } from "./sound";
 
 /**
@@ -8,6 +9,7 @@ import { playClick, setSoundOn, useSoundOn } from "./sound";
  */
 export default function SoundToggle({ className = "" }: { className?: string }) {
   const on = useSoundOn();
+  const t = useT();
   return (
     <button
       type="button"
@@ -18,7 +20,7 @@ export default function SoundToggle({ className = "" }: { className?: string }) 
       aria-pressed={on}
       className={`flex h-9 cursor-pointer items-center justify-center rounded-[4px] px-[10px] text-muted transition-colors duration-300 ease-[var(--ease-power2-out)] hover:text-foreground ${className}`}
     >
-      {on ? "Son activé" : "Son coupé"}
+      {on ? t.soundOn : t.soundOff}
     </button>
   );
 }

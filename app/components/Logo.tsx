@@ -4,6 +4,7 @@ import { useRef } from "react";
 import Link from "next/link";
 import gsap from "gsap";
 import { DrawSVGPlugin } from "gsap/DrawSVGPlugin";
+import { useHref, useT } from "./LangProvider";
 import { STUDIO_STROKES } from "./studio-path";
 
 gsap.registerPlugin(DrawSVGPlugin);
@@ -22,6 +23,8 @@ const SCALE = 16 / 72;
 export default function Logo() {
   const root = useRef<HTMLAnchorElement>(null);
   const tl = useRef<gsap.core.Timeline | null>(null);
+  const href = useHref();
+  const t = useT();
 
   const replay = () => {
     const el = root.current;
@@ -52,11 +55,11 @@ export default function Logo() {
   return (
     <Link
       ref={root}
-      href="/"
+      href={href("/")}
       onPointerEnter={replay}
       data-click-sound
       className="inline-grid font-medium"
-      aria-label="Önder Studio, accueil"
+      aria-label={t.logoLabel}
     >
       <span aria-hidden className="col-start-1 row-start-1 mt-[3px] text-[20px] tracking-[-0.8px] text-foreground">
         Önder

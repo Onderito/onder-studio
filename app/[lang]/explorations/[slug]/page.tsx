@@ -2,15 +2,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import Logo from "../../components/Logo";
-import PageReveal from "../../components/PageReveal";
-import ExplorationContent from "../../components/ExplorationContent";
-import ProjectList from "../../components/ProjectList";
+import LangToggle from "../../../components/LangToggle";
+import Logo from "../../../components/Logo";
+import PageReveal from "../../../components/PageReveal";
+import ExplorationContent from "../../../components/ExplorationContent";
+import ProjectList from "../../../components/ProjectList";
 import {
-  explorationLinks,
-  explorations,
+  explorationHref,
+  explorationLinksIn,
+  explorationSlugs,
   getExploration,
-} from "../../content/explorations";
+} from "../../../content/explorations";
+import { ui } from "../../../content/ui";
+import { hasLocale, localePath, locales } from "../../../i18n";
 
 // Pages générées à l'avance pour chaque exploration ; une adresse inconnue renvoie une 404
 // (notFound plus bas : dynamicParams n'est pas compatible avec cacheComponents).
@@ -19,16 +23,28 @@ import {
 export const instant = false;
 
 export function generateStaticParams() {
-  return explorations.map((e) => ({ slug: e.slug }));
+  return locales.flatMap((lang) =>
+    explorationSlugs.map((slug) => ({ lang, slug })),
+  );
 }
 
 export async function generateMetadata({
   params,
-}: {
-  params: Promise<{ slug: string }>;
-}): Promise<Metadata> {
-  const e = getExploration((await params).slug);
-  return e ? { title: `${e.title} · Onder Studio`, description: e.intro } : {};
+}: PageProps<"/[lang]/explorations/[slug]">): Promise<Metadata> {
+  const { lang, slug } = await params;
+  const e = hasLocale(lang) ? getExploration(slug, lang) : undefined;
+  return e
+    ? {
+        title: `${e.title} · Onder Studio`,
+        description: e.intro,
+        alternates: {
+          languages: {
+            fr: explorationHref(slug, "fr"),
+            en: explorationHref(slug, "en"),
+          },
+        },
+      }
+    : {};
 }
 
 /**
@@ -38,12 +54,13 @@ export async function generateMetadata({
  */
 export default async function ExplorationPage({
   params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
-  const e = getExploration((await params).slug);
+}: PageProps<"/[lang]/explorations/[slug]">) {
+  const { lang, slug } = await params;
+  if (!hasLocale(lang)) notFound();
+  const e = getExploration(slug, lang);
   if (!e) notFound();
-  const others = explorationLinks.filter((l) => l.title !== e.title);
+  const t = ui[lang];
+  const others = explorationLinksIn(lang).filter((l) => l.title !== e.title);
 
   return (
     <main className="relative mx-auto w-full max-w-[808px] px-4 pb-[34px] pt-6 md:pl-[18px] md:pr-3">
@@ -65,21 +82,24 @@ export default async function ExplorationPage({
       <div className="flex w-full max-w-[778px] flex-col">
         <header data-reveal className="flex items-center justify-between">
           <Logo />
-          <Link
-            href="/"
-            data-click-sound
-            className="text-muted transition-colors duration-300 ease-[var(--ease-power2-out)] hover:text-foreground"
-          >
-            ← Retour
-          </Link>
+          <div className="flex items-center gap-6">
+            <LangToggle />
+            <Link
+              href={localePath(lang, "/")}
+              data-click-sound
+              className="text-muted transition-colors duration-300 ease-[var(--ease-power2-out)] hover:text-foreground"
+            >
+              {t.back}
+            </Link>
+          </div>
         </header>
 
-        <ExplorationContent e={e} revealAttr="data-reveal" />
+        <ExplorationContent e={e} revealAttr="data-reveal" lang={lang} />
 
         {/* Autres explorations */}
         {others.length > 0 && (
           <section data-reveal className="mt-24 flex flex-col">
-            <h2 className="font-medium text-foreground">Autres explorations</h2>
+            <h2 className="font-medium text-foreground">{t.otherExplorations}</h2>
             <div className="mt-[14px]">
               <ProjectList items={others} variant="exploration" />
             </div>

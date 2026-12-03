@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
-import { services, type Service } from "../content/services";
+import { servicesIn, type Service } from "../content/services";
+import { useLang, useT } from "./LangProvider";
 import { CodeIcon, EaseIcon, PenIcon } from "./icons";
 import { useHoverBar } from "./useHoverBar";
 
@@ -17,6 +18,9 @@ const BOOKING = "https://cal.com/ulas-onder-q7mhmp/15min";
  */
 export default function ServiceList() {
   const { bar, moveTo, listProps } = useHoverBar<HTMLLIElement>();
+  const lang = useLang();
+  const t = useT();
+  const services = servicesIn(lang);
   const dialog = useRef<HTMLDialogElement>(null);
   // Le dernier service ouvert reste affiché pendant l'animation de fermeture.
   const [active, setActive] = useState<Service | null>(null);
@@ -133,7 +137,7 @@ export default function ServiceList() {
               data-click-sound
               className="cursor-pointer text-muted transition-colors duration-300 ease-[var(--ease-power2-out)] hover:text-foreground"
             >
-              Fermer
+              {t.close}
             </button>
           </div>
 
@@ -147,14 +151,14 @@ export default function ServiceList() {
               </p>
 
               <h3 data-sheet-item className="mt-10 font-medium text-foreground">
-                Pour qui
+                {t.forWho}
               </h3>
               <p data-sheet-item className="mt-2 text-muted">
                 {active.forWho}
               </p>
 
               <h3 data-sheet-item className="mt-10 font-medium text-foreground">
-                Ce que tu reçois
+                {t.deliverables}
               </h3>
               <ul data-sheet-item className="mt-3 flex flex-col gap-2">
                 {active.deliverables.map((d) => (
@@ -167,7 +171,7 @@ export default function ServiceList() {
               </ul>
 
               <h3 data-sheet-item className="mt-10 font-medium text-foreground">
-                Comment ça se passe
+                {t.process}
               </h3>
               <ol data-sheet-item className="mt-3 flex flex-col gap-4">
                 {active.steps.map((step) => (
@@ -189,7 +193,7 @@ export default function ServiceList() {
                 rel="noreferrer"
                 className="mt-10 inline-flex h-[42px] items-center justify-center rounded-[4px] bg-accent px-4 font-medium text-white transition-opacity duration-300 ease-[var(--ease-power2-out)] hover:opacity-85"
               >
-                On en parle ↗
+                {t.letsTalk}
               </a>
             </div>
           )}

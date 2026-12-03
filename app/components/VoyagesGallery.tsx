@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import Image from "next/image";
 import gsap from "gsap";
 import { GALLERY_SIZE, voyages } from "../content/voyages";
+import { useT, useVoyages } from "./LangProvider";
 import { playClick } from "./sound";
 
 /** Échelle de la toile par rapport à la maquette (les textes, eux, gardent leur taille). */
@@ -58,6 +59,8 @@ export default function VoyagesGallery({
   /** Clic sur une photo : l'ouvrir dans le défilement. */
   onOpen: (index: number) => void;
 }) {
+  const t = useT();
+  const localized = useVoyages();
   const openRef = useRef(onOpen);
   useEffect(() => {
     openRef.current = onOpen;
@@ -283,7 +286,7 @@ export default function VoyagesGallery({
         className="relative will-change-transform"
         style={{ width: WIDTH, height: HEIGHT }}
       >
-        {voyages.map((v, i) => {
+        {localized.map((v, i) => {
           const p = layout[i];
           return (
             <figure
@@ -308,7 +311,7 @@ export default function VoyagesGallery({
                   relâchement du glisser, pour ne pas ouvrir une photo quand on déplace la toile. */}
               <button
                 type="button"
-                aria-label={`Ouvrir ${v.detail ? `${v.place}, ${v.detail}` : v.place}`}
+                aria-label={`${t.open} ${v.detail ? `${v.place}, ${v.detail}` : v.place}`}
                 onClick={(e) => {
                   if (e.detail === 0) {
                     playClick();
@@ -343,7 +346,7 @@ export default function VoyagesGallery({
           explored ? "opacity-0" : "opacity-100"
         }`}
       >
-        Glisse pour explorer ;)
+        {t.dragHint}
       </p>
     </div>
   );
