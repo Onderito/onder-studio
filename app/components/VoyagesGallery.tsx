@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import Image from "next/image";
 import gsap from "gsap";
-import { GALLERY_SIZE, voyages } from "../content/voyages";
+import { voyages } from "../content/voyages";
 import { useT, useVoyages } from "./LangProvider";
 import { playClick } from "./sound";
 
@@ -22,9 +22,9 @@ const THROW = 14;
 const ENTER = { zoom: 1.8, gather: 0.45, duration: 1.6, ease: "expo.out" };
 
 /** Place de chaque photo sur la toile, à l'échelle, les plus grandes réduites. */
-const layout = voyages.map((v) => {
+const placed = voyages.map((v) => {
   const { width: w, height: h } = v.image;
-  const k = Math.min(1, Math.sqrt(MAX_AREA / (w * h)));
+  const k = Math.min(1, Math.sqrt(MAX_AREA / (w * h))) * (v.gallery.size ?? 1);
   const cx = v.gallery.x + w / 2;
   const cy = v.gallery.y + h / 2;
   return {
@@ -34,8 +34,14 @@ const layout = voyages.map((v) => {
     h: Math.round(h * k * SCALE),
   };
 });
-const WIDTH = GALLERY_SIZE.width * SCALE;
-const HEIGHT = GALLERY_SIZE.height * SCALE;
+/** Bord de la toile autour des photos. */
+const EDGE = 40;
+const left = Math.min(...placed.map((p) => p.x)) - EDGE;
+const top = Math.min(...placed.map((p) => p.y)) - EDGE;
+/** La toile épouse les photos : elle commence et finit à EDGE px de leurs bords. */
+const layout = placed.map((p) => ({ ...p, x: p.x - left, y: p.y - top }));
+const WIDTH = Math.max(...layout.map((p) => p.x + p.w)) + EDGE;
+const HEIGHT = Math.max(...layout.map((p) => p.y + p.h)) + EDGE;
 
 export type GalleryApi = {
   /** Une photo (par défaut la plus proche du centre de l'écran) : son index et sa position. */
