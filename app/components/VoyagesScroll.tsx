@@ -12,7 +12,8 @@ import { createWheelGesture } from "./wheel-gesture";
 /** Largeur de l'image au centre ; les autres sont réduites à 602px (échelle de la maquette). */
 const ACTIVE_WIDTH = 808;
 /** Tailles de la photo pour le navigateur (partagé avec le zoom galerie → défilement). */
-export const SCROLL_IMAGE_SIZES = "(min-width: 840px) 808px, calc(100vw - 32px)";
+export const SCROLL_IMAGE_SIZES =
+  "(min-width: 840px) 808px, calc(100vw - 32px)";
 /** Cadre de la photo active dans la maquette (808 × 730) : toutes les photos y sont recadrées. */
 const FRAME_RATIO = 808 / 730;
 const INACTIVE_SCALE = 602 / 808;
@@ -188,9 +189,12 @@ export default function VoyagesScroll({
   }, [active]);
 
   // --- Au doigt : chaque photo grandit en approchant du centre de l'écran et rapetisse en
-  //     s'en éloignant, calculé à chaque image du scroll : collé au doigt, sans retard.
+  //     s'en éloignant. C'est une animation CSS liée au scroll (globals.css) : le navigateur
+  //     la calcule en même temps qu'il fait défiler, les bords suivent le doigt sans trembler.
+  //     Ici, le secours pour les navigateurs qui ne la connaissent pas : le même calcul en
+  //     JavaScript, à chaque image (il a toujours une image de retard sur le scroll).
   useEffect(() => {
-    if (!isTouch()) return;
+    if (!isTouch() || CSS.supports("animation-timeline: view()")) return;
     let raf = 0;
     /** Dernière échelle posée sur chaque photo : on ne réécrit que ce qui change. */
     const applied: number[] = [];
@@ -200,7 +204,8 @@ export default function VoyagesScroll({
       const mid = focusLine();
       const y = window.scrollY;
       geo.current.forEach((g, i) => {
-        const el = frames.current[i];
+        const el =
+          frames.current[i]?.querySelector<HTMLElement>("[data-focus]");
         if (!el) return;
         const center = g.top + g.height / 2 - y;
         // 1 au centre, 0 à une hauteur de photo du centre et au-delà, avec une courbe douce.
@@ -234,7 +239,7 @@ export default function VoyagesScroll({
   useEffect(() => {
     const el = frames.current[initialIndex];
     // Le cadre de la photo (sans la légende mobile en dessous).
-    const box = el?.firstElementChild;
+    const box = el?.querySelector("[data-photo]");
     if (box instanceof HTMLElement) onReady(box);
     // Une seule fois, à l'arrivée.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -542,7 +547,10 @@ export default function VoyagesScroll({
             }}
             // Rapproche les images pour compenser l'espace laissé par la réduction (~56px entre
             // deux) ; au doigt, les photos sont moins réduites, un petit espace en plus.
-            className="-my-[1.5svh] w-full origin-center will-change-transform pointer-coarse:my-1"
+            // Au doigt, le cadre ne bouge pas : c'est son contenu [data-focus] qui grandit (voir
+            // globals.css), le cadre sert de repère au scroll.
+            data-focus-frame
+            className="-my-[1.5svh] w-full origin-center will-change-transform pointer-coarse:my-1 pointer-coarse:transform-none! pointer-coarse:will-change-auto"
             style={{
               // 808px de large comme dans la maquette, mais jamais plus de 70 % de la hauteur
               // d'écran : les photos du dessus et du dessous restent toujours visibles.
@@ -553,25 +561,28 @@ export default function VoyagesScroll({
                 i === initialIndex ? undefined : `scale(${INACTIVE_SCALE})`,
             }}
           >
-            {/* Cadre 808 × 730 de la maquette, la photo recadrée dedans (la galerie la montre en entier).
+            <div data-focus>
+              {/* Cadre 808 × 730 de la maquette, la photo recadrée dedans (la galerie la montre en entier).
                 Même bordure 0.5px que les vignettes projets, et une ombre douce à peine visible. */}
-            <div
-              className="relative w-full overflow-hidden rounded-[4px] shadow-[0_0_0_0.5px_rgba(110,111,111,0.25),0_1px_2px_rgba(41,41,41,0.06),0_12px_32px_-12px_rgba(41,41,41,0.12)]"
-              style={{ aspectRatio: FRAME_RATIO }}
-            >
-              <Image
-                src={v.image.src}
-                alt={v.image.alt}
-                fill
-                sizes={SCROLL_IMAGE_SIZES}
-                priority={i === initialIndex}
-                className="object-cover"
-              />
+              <div
+                data-photo
+                className="relative w-full overflow-hidden rounded-[4px] shadow-[0_0_0_0.5px_rgba(110,111,111,0.25),0_1px_2px_rgba(41,41,41,0.06),0_12px_32px_-12px_rgba(41,41,41,0.12)]"
+                style={{ aspectRatio: FRAME_RATIO }}
+              >
+                <Image
+                  src={v.image.src}
+                  alt={v.image.alt}
+                  fill
+                  sizes={SCROLL_IMAGE_SIZES}
+                  priority={i === initialIndex}
+                  className="object-cover"
+                />
+              </div>
+              {/* Lieu sous l'image (petits écrans, où la liste et la légende sont masquées) */}
+              <p className="mt-2 lg:hidden">
+                <PlaceLabel v={v} />
+              </p>
             </div>
-            {/* Lieu sous l'image (petits écrans, où la liste et la légende sont masquées) */}
-            <p className="mt-2 lg:hidden">
-              <PlaceLabel v={v} />
-            </p>
           </div>
         ))}
       </main>

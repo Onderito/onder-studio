@@ -59,3 +59,52 @@ html[data-loader-seen] [data-loader] {
   font-size: 14px;
   font-weight: 400;
 }
+
+/*
+ * Voyages, mode défilement, au doigt : la photo au centre de l'écran est en pleine taille,
+ * les autres réduites à 84 %. Animation liée au scroll (view timeline) : le navigateur la
+ * calcule en même temps que le défilement, sans le décalage d'un calcul en JavaScript.
+ * Repère : le cadre [data-focus-frame], qui ne bouge pas ; c'est son contenu qui grandit.
+ * 50 % = photo centrée à l'écran ; 21 % et 79 % ≈ une hauteur de photo plus haut ou plus bas.
+ */
+@keyframes voyage-focus {
+  0%,
+  21% {
+    scale: 0.84;
+    animation-timing-function: ease-in-out;
+  }
+  50% {
+    scale: 1;
+    animation-timing-function: ease-in-out;
+  }
+  79%,
+  100% {
+    scale: 0.84;
+  }
+}
+/* La dernière photo ne remonte pas jusqu'au centre (peu d'espace sous elle) : elle grandit
+   en entrant par le bas et reste en grand. */
+@keyframes voyage-focus-last {
+  from {
+    scale: 0.84;
+  }
+  to {
+    scale: 1;
+  }
+}
+@media (pointer: coarse) and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    [data-focus-frame] {
+      view-timeline: --voyage-photo block;
+    }
+    [data-focus-frame] > [data-focus] {
+      animation: voyage-focus linear both;
+      animation-timeline: --voyage-photo;
+    }
+    [data-focus-frame]:last-child > [data-focus] {
+      animation-name: voyage-focus-last;
+      animation-timing-function: ease-in-out;
+      animation-range: cover 0% contain 0%;
+    }
+  }
+}
