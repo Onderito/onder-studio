@@ -186,10 +186,10 @@ const data: ExplorationData[] = [
     },
     choices: [
       {
-        title: { fr: "Le visuel du hero, à côté du texte", en: "The hero visual, next to the text" },
+        title: { fr: "Montrer qu’on s’y connaît", en: "Showing it knows its stuff" },
         text: {
-          fr: "Le petit visuel du hero revient plus bas, en grand, juste à côté du texte de la marque.",
-          en: "The small hero visual comes back further down, large, right next to the brand’s text.",
+          fr: "« Chaque peau est différente. » En une phrase, la marque montre qu’elle sait de quoi elle parle. On sent qu’elle connaît la peau, et on peut lui faire confiance.",
+          en: "“Chaque peau est différente” (every skin is different). In one sentence, the brand shows it knows what it’s talking about. You can tell it understands skin, and you can trust it.",
         },
         image: {
           src: "/images/explorations/sbcare/texte-marque.webp",
@@ -202,10 +202,10 @@ const data: ExplorationData[] = [
         },
       },
       {
-        title: { fr: "Le produit au centre", en: "The product at the center" },
+        title: { fr: "Rassurer avant de vendre", en: "Reassure before selling" },
         text: {
-          fr: "Chaque soin a sa grande photo, avec des vignettes pour le voir porté, et son prix bien lisible. Le produit passe avant tout le reste.",
-          en: "Each product has its own large photo, with thumbnails to see it in use, and a clearly readable price. The product comes before everything else.",
+          fr: "Juste avant les produits, quatre repères : la livraison, le support 24/7, le suivi personnalisé et l’expertise coréenne. C’est elle qui démarque la marque. Ensuite, chaque soin a sa grande photo et son prix bien lisible.",
+          en: "Right before the products, four markers: delivery, 24/7 support, personalized follow-up and Korean expertise. That expertise is what sets the brand apart. Then each product gets its own large photo and a clearly readable price.",
         },
         image: {
           src: "/images/explorations/sbcare/essentiels.webp",
