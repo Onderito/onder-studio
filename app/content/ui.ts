@@ -5,7 +5,7 @@
 
 const fr = {
   close: "Fermer",
-  back: "← Retour",
+  back: "Retour",
   soundOn: "Son activé",
   soundOff: "Son coupé",
   language: "Langue",
@@ -29,12 +29,12 @@ const fr = {
   forWho: "Pour qui",
   deliverables: "Ce que tu reçois",
   process: "Comment ça se passe",
-  letsTalk: "On en parle ↗",
+  letsTalk: "On en parle",
 };
 
 const en: typeof fr = {
   close: "Close",
-  back: "← Back",
+  back: "Back",
   soundOn: "Sound on",
   soundOff: "Sound off",
   language: "Language",
@@ -55,7 +55,7 @@ const en: typeof fr = {
   forWho: "Who it’s for",
   deliverables: "What you get",
   process: "How it works",
-  letsTalk: "Let’s talk ↗",
+  letsTalk: "Let’s talk",
 };
 
 export const ui = { fr, en };

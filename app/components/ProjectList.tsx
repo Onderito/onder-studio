@@ -88,7 +88,7 @@ export default function ProjectList({
               }`}
             >
               {variant === "exploration" && (
-                // Contour fin en SVG, pour un trait net à 1px quel que soit l’écran.
+                // Contour pointillé en SVG (un border dashed CSS ne permet pas de régler les tirets).
                 <svg
                   className="absolute inset-0"
                   width={48}
@@ -104,6 +104,7 @@ export default function ProjectList({
                     rx="5.5"
                     fill="none"
                     stroke="var(--accent)"
+                    strokeDasharray="4 3"
                   />
                 </svg>
               )}

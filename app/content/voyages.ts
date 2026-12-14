@@ -55,7 +55,7 @@ export const voyages: VoyageData[] = [
     gallery: { x: 1899, y: 800, size: 1.25 },
   },
   {
-    place: { fr: "Thaïlande", en: "Thailand" }, year: 2026, detail: { fr: "Koh Tao", en: "Koh Tao" },
+    place: { fr: "Koh Tao", en: "Koh Tao" }, year: 2026, detail: { fr: "l’île parfaite", en: "the perfect island" },
     caption: {
       fr: ["L’île parfaite. Dès que j’y ai mis les pieds, je me suis senti chez moi.", "Jour de plongée, avec quelques Français."],
       en: ["The perfect island. The moment I set foot there, I felt at home.", "Diving day, with a few French people."],
@@ -64,7 +64,7 @@ export const voyages: VoyageData[] = [
     gallery: { x: 39, y: 60, size: 0.95 },
   },
   {
-    place: { fr: "Mexique", en: "Mexico" }, year: 2025, detail: { fr: "Holbox", en: "Holbox" },
+    place: { fr: "Holbox", en: "Holbox" }, year: 2025, detail: { fr: "la piscine", en: "the pool" },
     caption: {
       fr: ["Les rencontres magnifiques que j’ai faites là-bas.", "La photo qui me rend le plus nostalgique."],
       en: ["The wonderful people I met there.", "The photo that makes me the most nostalgic."],
@@ -73,7 +73,7 @@ export const voyages: VoyageData[] = [
     gallery: { x: 186, y: 1538, size: 1.15 },
   },
   {
-    place: { fr: "Vietnam", en: "Vietnam" }, year: 2026, detail: { fr: "Da Nang", en: "Da Nang" },
+    place: { fr: "Da Nang", en: "Da Nang" }, year: 2026, detail: { fr: "la plage secrète", en: "the secret beach" },
     caption: {
       fr: ["Une plage pas vraiment privée. Plutôt secrète.", "Rien à raconter, elle est juste belle."],
       en: ["A beach that’s not really private. More like secret.", "Nothing to say, it’s just beautiful."],
@@ -82,7 +82,7 @@ export const voyages: VoyageData[] = [
     gallery: { x: 702, y: 717, size: 1 },
   },
   {
-    place: { fr: "Vietnam", en: "Vietnam" }, year: 2026, detail: { fr: "Dalat", en: "Dalat" },
+    place: { fr: "Dalat", en: "Dalat" }, year: 2026, detail: { fr: "depuis ma chambre", en: "from my room" },
     caption: {
       fr: ["Une auberge de jeunesse,", "et cette vue depuis ma chambre."],
       en: ["A youth hostel,", "and this view from my room."],
@@ -91,7 +91,7 @@ export const voyages: VoyageData[] = [
     gallery: { x: 903, y: -46, size: 1.1 },
   },
   {
-    place: { fr: "Vietnam", en: "Vietnam" }, year: 2026, detail: { fr: "Hoi An", en: "Hoi An" },
+    place: { fr: "Hoi An", en: "Hoi An" }, year: 2026, detail: { fr: "le café aux œufs", en: "the egg coffee" },
     caption: {
       fr: ["Un café aux œufs.", "Le meilleur café que j’ai jamais goûté."],
       en: ["An egg coffee.", "The best coffee I’ve ever tasted."],
@@ -100,7 +100,7 @@ export const voyages: VoyageData[] = [
     gallery: { x: 940, y: 1400, size: 0.75 },
   },
   {
-    place: { fr: "Vietnam", en: "Vietnam" }, year: 2026, detail: { fr: "Da Nang", en: "Da Nang" },
+    place: { fr: "Da Nang", en: "Da Nang" }, year: 2026, detail: { fr: "le singe", en: "the monkey" },
     caption: {
       fr: ["Bonjour, monsieur le singe.", "Vraiment bien posé, lui."],
       en: ["Hello, Mister Monkey.", "Really chilling, this one."],
@@ -118,7 +118,7 @@ export const voyages: VoyageData[] = [
     gallery: { x: 1776, y: 20, size: 1 },
   },
   {
-    place: { fr: "Canada", en: "Canada" }, year: 2025, detail: { fr: "Montréal", en: "Montreal" },
+    place: { fr: "Montréal", en: "Montreal" }, year: 2025, detail: { fr: "l’allée d’arbres", en: "the tree-lined street" },
     caption: {
       fr: ["Mon premier séjour au Canada.", "Je me suis arrêté rien que pour cette allée."],
       en: ["My first time in Canada.", "I stopped just for this tree-lined street."],
@@ -127,7 +127,7 @@ export const voyages: VoyageData[] = [
     gallery: { x: 2565, y: 240, size: 0.9 },
   },
   {
-    place: { fr: "Indonésie", en: "Indonesia" }, year: 2026, detail: { fr: "Bali", en: "Bali" },
+    place: { fr: "Bali", en: "Bali" }, year: 2026, detail: { fr: "Savaya", en: "Savaya" },
     caption: {
       fr: ["Savaya, à Uluwatu.", "Je l’avais vue cent fois sur TikTok. En vrai, c’était autre chose."],
       en: ["Savaya, in Uluwatu.", "I’d seen it a hundred times on TikTok. In real life, it was something else."],
@@ -136,7 +136,7 @@ export const voyages: VoyageData[] = [
     gallery: { x: 111, y: 857, size: 1.05 },
   },
   {
-    place: { fr: "Indonésie", en: "Indonesia" }, year: 2026, detail: { fr: "Bali", en: "Bali" },
+    place: { fr: "Bali", en: "Bali" }, year: 2026, detail: { fr: "le bowl sucré", en: "the sweet bowl" },
     caption: {
       fr: ["Un bowl sucré à Bali.", "Très bon, et très healthy."],
       en: ["A sweet bowl in Bali.", "Really good, and really healthy."],
@@ -154,7 +154,7 @@ export const voyages: VoyageData[] = [
     gallery: { x: 1255, y: 896, size: 1.15 },
   },
   {
-    place: { fr: "Indonésie", en: "Indonesia" }, year: 2026, detail: { fr: "Bali", en: "Bali" },
+    place: { fr: "Bali", en: "Bali" }, year: 2026, detail: { fr: "mon repas", en: "my meal" },
     caption: {
       fr: ["Repas bien healthyyyy,", "j’ai dû manger ça tous les jours."],
       en: ["A seriously healthyyyy meal,", "I must have eaten this every day."],
@@ -163,7 +163,7 @@ export const voyages: VoyageData[] = [
     gallery: { x: 754, y: 1748, size: 0.72 },
   },
   {
-    place: { fr: "Indonésie", en: "Indonesia" }, year: 2026, detail: { fr: "Bali", en: "Bali" },
+    place: { fr: "Bali", en: "Bali" }, year: 2026, detail: { fr: "le chien puni", en: "the dog in trouble" },
     caption: {
       fr: ["Je crois qu’il était puni,", "celui-là."],
       en: ["I think this one", "was being punished."],
@@ -172,7 +172,7 @@ export const voyages: VoyageData[] = [
     gallery: { x: 2867, y: 876, size: 0.8 },
   },
   {
-    place: { fr: "Thaïlande", en: "Thailand" }, year: 2026, detail: { fr: "Phuket", en: "Phuket" },
+    place: { fr: "Phuket", en: "Phuket" }, year: 2026, detail: { fr: "le jet-ski", en: "the jet ski" },
     caption: {
       fr: ["Le ciel, un jet-ski, la mer.", "Je me suis senti tellement libre."],
       en: ["The sky, a jet ski, the sea.", "I felt so free."],
@@ -181,7 +181,7 @@ export const voyages: VoyageData[] = [
     gallery: { x: 1512, y: 1538, size: 1 },
   },
   {
-    place: { fr: "Thaïlande", en: "Thailand" }, year: 2026, detail: { fr: "Bangkok", en: "Bangkok" },
+    place: { fr: "Bangkok", en: "Bangkok" }, year: 2026, detail: { fr: "le rooftop", en: "the rooftop" },
     caption: {
       fr: ["Un rooftop à Bangkok, de la house dans les oreilles.", "Un sentiment incroyable."],
       en: ["A rooftop in Bangkok, house music in my ears.", "An incredible feeling."],
@@ -190,7 +190,7 @@ export const voyages: VoyageData[] = [
     gallery: { x: 484, y: 220, size: 0.8 },
   },
   {
-    place: { fr: "Indonésie", en: "Indonesia" }, year: 2026, detail: { fr: "Bali", en: "Bali" },
+    place: { fr: "Bali", en: "Bali" }, year: 2026, detail: { fr: "ma boisson", en: "my drink" },
     caption: {
       fr: ["J’crois bien que c’est", "ma boisson préférée."],
       en: ["I’m pretty sure this is", "my favorite drink."],
@@ -199,7 +199,7 @@ export const voyages: VoyageData[] = [
     gallery: { x: 1097, y: 1796, size: 0.68 },
   },
   {
-    place: { fr: "Mexique", en: "Mexico" }, year: 2025, detail: { fr: "Holbox", en: "Holbox" },
+    place: { fr: "Holbox", en: "Holbox" }, year: 2025, detail: { fr: "la finale", en: "the final" },
     caption: {
       fr: ["PSG 5–0 Inter. La première Ligue des champions.", "J’étais l’homme le plus heureux du monde."],
       en: ["PSG 5–0 Inter. The first Champions League.", "I was the happiest man in the world."],
@@ -208,7 +208,7 @@ export const voyages: VoyageData[] = [
     gallery: { x: 2015, y: 1779, size: 0.85 },
   },
   {
-    place: { fr: "Indonésie", en: "Indonesia" }, year: 2026, detail: { fr: "Bali", en: "Bali" },
+    place: { fr: "Bali", en: "Bali" }, year: 2026, detail: { fr: "le coucher de soleil", en: "the sunset" },
     caption: {
       fr: ["Coucher de soleil", "à Bali."],
       en: ["Sunset", "in Bali."],

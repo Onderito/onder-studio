@@ -45,7 +45,7 @@ const copy = {
     ),
     instagram: "Tu peux me suivre sur Instagram",
     project: "Tu as un projet en tête ?",
-    projectCta: "Parlons de ton site ↗",
+    projectCta: "Parlons de ton site",
     projectsTitle: "Projets sélectionnés",
     projectsText: (
       <>
@@ -71,7 +71,7 @@ const copy = {
         <Hl>direction</Hl> et je m’occupe de lui donner <Hl>vie</Hl>, jusqu’aux <Hl>dernières interactions</Hl>.
       </>
     ),
-    servicesCta: "On en parle ? ↗",
+    servicesCta: "On en parle ?",
     servicesHint: ["clique sur un service,", "je t’explique tout"],
     endTitle: "Un peu plus de moi, avant qu’on se quitte",
     endText: (
@@ -79,7 +79,7 @@ const copy = {
         Mes <Hl>voyages</Hl>, ma <Hl>personne,</Hl> racontés en <Hl>images</Hl> et en <Hl>musique</Hl>.
       </>
     ),
-    endCta: "Je prends place →",
+    endCta: "Je prends place",
     legal: "Mentions légales",
   },
   en: {
@@ -99,7 +99,7 @@ const copy = {
     ),
     instagram: "You can follow me on Instagram",
     project: "Got a project in mind?",
-    projectCta: "Let’s talk about your site ↗",
+    projectCta: "Let’s talk about your site",
     projectsTitle: "Selected projects",
     projectsText: (
       <>
@@ -125,7 +125,7 @@ const copy = {
         <Hl>life</Hl>, down to the <Hl>last interactions</Hl>.
       </>
     ),
-    servicesCta: "Shall we talk? ↗",
+    servicesCta: "Shall we talk?",
     servicesHint: ["click on a service,", "I’ll explain everything"],
     endTitle: "A bit more about me, before we part ways",
     endText: (
@@ -133,7 +133,7 @@ const copy = {
         My <Hl>travels</Hl>, <Hl>who I am,</Hl> told through <Hl>images</Hl> and <Hl>music</Hl>.
       </>
     ),
-    endCta: "Take a seat →",
+    endCta: "Take a seat",
     legal: "Legal notice",
   },
 };
