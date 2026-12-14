@@ -40,3 +40,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+
+# images servies, fabriquées depuis assets/images/src par `npm run images`
+/public/images
