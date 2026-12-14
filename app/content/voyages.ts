@@ -154,6 +154,24 @@ export const voyages: VoyageData[] = [
     gallery: { x: 1255, y: 896, size: 1.15 },
   },
   {
+    place: { fr: "Indonésie", en: "Indonesia" }, year: 2026, detail: { fr: "Bali", en: "Bali" },
+    caption: {
+      fr: ["Repas bien healthyyyy,", "j’ai dû manger ça tous les jours."],
+      en: ["A seriously healthyyyy meal,", "I must have eaten this every day."],
+    },
+    image: photo("bali-repas", 330, 587, "Assiette de riz, brocolis et brochettes de poulet grillé", "Plate of rice, broccoli and grilled chicken skewers"),
+    gallery: { x: 754, y: 1748, size: 0.72 },
+  },
+  {
+    place: { fr: "Indonésie", en: "Indonesia" }, year: 2026, detail: { fr: "Bali", en: "Bali" },
+    caption: {
+      fr: ["Je crois qu’il était puni,", "celui-là."],
+      en: ["I think this one", "was being punished."],
+    },
+    image: photo("chien-puni", 330, 440, "Un golden retriever allongé sur le dos, attaché à un poteau", "A golden retriever lying on its back, tied to a post"),
+    gallery: { x: 2867, y: 876, size: 0.8 },
+  },
+  {
     place: { fr: "Thaïlande", en: "Thailand" }, year: 2026, detail: { fr: "Phuket", en: "Phuket" },
     caption: {
       fr: ["Le ciel, un jet-ski, la mer.", "Je me suis senti tellement libre."],
@@ -172,6 +190,15 @@ export const voyages: VoyageData[] = [
     gallery: { x: 484, y: 220, size: 0.8 },
   },
   {
+    place: { fr: "Indonésie", en: "Indonesia" }, year: 2026, detail: { fr: "Bali", en: "Bali" },
+    caption: {
+      fr: ["J’crois bien que c’est", "ma boisson préférée."],
+      en: ["I’m pretty sure this is", "my favorite drink."],
+    },
+    image: photo("bali-boisson", 330, 587, "Café latte glacé dans un verre strié, sur une table en bois", "Iced latte in a fluted glass, on a wooden table"),
+    gallery: { x: 1097, y: 1796, size: 0.68 },
+  },
+  {
     place: { fr: "Mexique", en: "Mexico" }, year: 2025, detail: { fr: "Holbox", en: "Holbox" },
     caption: {
       fr: ["PSG 5–0 Inter. La première Ligue des champions.", "J’étais l’homme le plus heureux du monde."],
@@ -179,6 +206,15 @@ export const voyages: VoyageData[] = [
     },
     image: photo("img-5265", 380, 388, "Allongé devant une fresque à Holbox, en maillot du PSG", "Lying in front of a mural in Holbox, in a PSG jersey"),
     gallery: { x: 2015, y: 1779, size: 0.85 },
+  },
+  {
+    place: { fr: "Indonésie", en: "Indonesia" }, year: 2026, detail: { fr: "Bali", en: "Bali" },
+    caption: {
+      fr: ["Coucher de soleil", "à Bali."],
+      en: ["Sunset", "in Bali."],
+    },
+    image: photo("bali-coucher-soleil", 330, 440, "Coucher de soleil orange sur la plage, des silhouettes au bord de l’eau", "Orange sunset over the beach, silhouettes at the water’s edge"),
+    gallery: { x: 2225, y: 27, size: 0.85 },
   },
   {
     place: { fr: "New York", en: "New York" }, year: 2025, detail: { fr: "Times Square", en: "Times Square" },
