@@ -101,7 +101,7 @@ export default async function ExplorationPage({
           <section data-reveal className="mt-24 flex flex-col">
             <h2 className="font-medium text-foreground">{t.otherExplorations}</h2>
             <div className="mt-[14px]">
-              <ProjectList items={others} variant="exploration" />
+              <ProjectList items={others} />
             </div>
           </section>
         )}

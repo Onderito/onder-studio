@@ -178,7 +178,6 @@ export default function ExplorationList() {
     <>
       <ProjectList
         items={explorationLinksIn(lang)}
-        variant="exploration"
         onOpen={(item) => item.href && open(item.href)}
       />
 

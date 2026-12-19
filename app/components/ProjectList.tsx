@@ -1,37 +1,32 @@
 "use client";
 
-import type { ReactNode } from "react";
+import GrainImage from "./GrainImage";
 import { useHoverBar } from "./useHoverBar";
 
 export type ProjectItem = {
   title: string;
   description: string;
-  /** Monogramme affiché dans la vignette (ex. « SFC ») quand il n'y a pas de pictogramme. */
+  /** Monogramme affiché dans la vignette (ex. « SFC ») quand il n'y a pas d'image. */
   mark: string;
-  /** Pictogramme monochrome (prioritaire sur le monogramme). */
-  icon?: ReactNode;
+  /** Petite image monochrome sur fond transparent, 168 × 168 (prioritaire sur le monogramme). */
+  image?: string;
   href?: string;
 };
 
 /*
  * Liste de projets : vignette neutre + titre + mini description.
- * Au survol, une seule barre grise par liste glisse d'un projet à l'autre (voir useHoverBar).
+ * Au survol, une seule barre grise par liste glisse d'un projet à l'autre (voir useHoverBar),
+ * et l'image de la vignette se décompose en grain (voir GrainImage).
  *
  * Radius concentriques : barre 16px = vignette 6px + marge 10px.
  */
 const PAD = 10;
 
-/**
- * variant « client » : vignette blanche pleine (projet livré, réel).
- * variant « exploration » : vignette en pointillés bleus, comme les lignes guides (recherche, brouillon).
- */
 export default function ProjectList({
   items,
-  variant = "client",
   onOpen,
 }: {
   items: ProjectItem[];
-  variant?: "client" | "exploration";
   /** Clic sur un projet qui a une page : l'ouvrir dans un panneau plutôt que d'y naviguer
    *  (le lien reste valable pour ⌘-clic / nouvel onglet). */
   onOpen?: (item: ProjectItem) => void;
@@ -78,37 +73,16 @@ export default function ProjectList({
             className="flex items-center gap-4 rounded-[16px] outline-none"
             style={{ padding: PAD }}
           >
-            {/* Vignette neutre : pictogramme ou monogramme du projet, en gris. */}
+            {/* Vignette neutre : image ou monogramme du projet, en gris. */}
             <span
               aria-hidden
-              className={`relative grid size-12 shrink-0 place-items-center rounded-[6px] font-medium tracking-[-0.04em] text-muted ${
-                variant === "client"
-                  ? "bg-white shadow-[0_0_0_0.5px_rgba(110,111,111,0.25),0_1px_2px_rgba(41,41,41,0.06)]"
-                  : ""
-              }`}
+              className="relative grid size-12 shrink-0 place-items-center rounded-[6px] bg-white font-medium tracking-[-0.04em] text-muted shadow-[0_0_0_0.5px_rgba(110,111,111,0.25),0_1px_2px_rgba(41,41,41,0.06)]"
             >
-              {variant === "exploration" && (
-                // Contour pointillé en SVG (un border dashed CSS ne permet pas de régler les tirets).
-                <svg
-                  className="absolute inset-0"
-                  width={48}
-                  height={48}
-                  viewBox="0 0 48 48"
-                  aria-hidden
-                >
-                  <rect
-                    x="0.5"
-                    y="0.5"
-                    width="47"
-                    height="47"
-                    rx="5.5"
-                    fill="none"
-                    stroke="var(--accent)"
-                    strokeDasharray="4 3"
-                  />
-                </svg>
+              {p.image ? (
+                <GrainImage src={p.image} size={42} />
+              ) : (
+                p.mark
               )}
-              {p.icon ?? p.mark}
             </span>
             <span className="flex flex-col gap-[2px]">
               <span className="text-foreground">{p.title}</span>

@@ -2,7 +2,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CarIcon, NailPolishIcon } from "../components/icons";
 import LangToggle from "../components/LangToggle";
 import Logo from "../components/Logo";
 import PageReveal from "../components/PageReveal";
@@ -145,8 +144,8 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
 
   // Projets : titre + mini description (les captures restent dans public/images pour plus tard).
   const clientProjects: ProjectItem[] = [
-    { title: "Maison des Muses", description: c.muses, mark: "MDM", icon: <NailPolishIcon />, href: "https://www.maisondesmuses-julia.com/" },
-    { title: "Kokolimo", description: c.kokolimo, mark: "KL", icon: <CarIcon />, href: "https://kokolimo.com/" },
+    { title: "Maison des Muses", description: c.muses, mark: "MDM", image: "/images/projets/maison-des-muses.webp", href: "https://www.maisondesmuses-julia.com/" },
+    { title: "Kokolimo", description: c.kokolimo, mark: "KL", image: "/images/projets/kokolimo.webp", href: "https://kokolimo.com/" },
   ];
 
   return (

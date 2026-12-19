@@ -263,6 +263,8 @@ export function explorationLinksIn(lang: Locale) {
     title: e.title,
     description: e.description,
     mark: e.mark,
+    // Vignette : un fichier par exploration, au nom de son slug.
+    image: `/images/projets/${e.slug}.webp`,
     href: explorationHref(e.slug, lang),
   }));
 }
