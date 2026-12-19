@@ -7,6 +7,7 @@ import { Observer } from "gsap/Observer";
 import { ScrollToPlugin } from "gsap/ScrollToPlugin";
 import { voyages as voyageData, type Voyage } from "../content/voyages";
 import { useT, useVoyages } from "./LangProvider";
+import FocusBlur from "./FocusBlur";
 import { createWheelGesture } from "./wheel-gesture";
 
 /** Largeur de l'image au centre ; les autres sont réduites à 602px (échelle de la maquette). */
@@ -17,6 +18,9 @@ export const SCROLL_IMAGE_SIZES =
 /** Cadre de la photo active dans la maquette (808 × 730) : toutes les photos y sont recadrées. */
 const FRAME_RATIO = 808 / 730;
 const INACTIVE_SCALE = 602 / 808;
+/** Bandes floues : du bord de l'écran au bord de la photo centrée (mêmes limites de taille que
+ *  les photos). --label : place du lieu écrit sous la photo sur petit écran. */
+const BLUR_HEIGHT = `calc(50svh - min(${ACTIVE_WIDTH / FRAME_RATIO / 2}px, 35svh, (100vw - 32px) / ${2 * FRAME_RATIO}) - var(--label))`;
 /** La photo qu'on quitte se referme (ease in), puis la nouvelle s'ouvre (expo.out). */
 const CLOSE = { duration: 0.6, ease: "power3.in" };
 const OPEN = { duration: 1.3, ease: "expo.out", delay: 0.3 };
@@ -486,7 +490,19 @@ export default function VoyagesScroll({
   const current = voyages[active];
 
   return (
-    <div className="relative min-h-dvh" data-voyages-mode>
+    <div
+      className="relative min-h-dvh [--label:36px] lg:[--label:0px]"
+      data-voyages-mode
+    >
+      {/* Photos voisines floutées. Rien au-dessus de la première ni en dessous de la dernière :
+          elles ne sont pas toujours centrées, la bande mordrait dessus. */}
+      <FocusBlur side="top" visible={active > 0} height={BLUR_HEIGHT} />
+      <FocusBlur
+        side="bottom"
+        visible={active < voyages.length - 1}
+        height={BLUR_HEIGHT}
+      />
+
       {/* Liste des lieux (grands écrans) : le lieu de l'image active est allumé */}
       <nav
         aria-label={t.places}
