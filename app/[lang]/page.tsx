@@ -310,12 +310,13 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
           </Link>
         </section>
 
-        {/* Pied de page : lien discret vers les mentions légales */}
-        <footer className="mt-24">
+        {/* Pied de page : signature à gauche, mentions légales à droite, calées sur la colonne */}
+        <footer className="mt-24 flex items-center justify-between gap-4 text-[12px] text-muted">
+          <p>© 2026 Önder Studio</p>
           <Link
             href={localePath(lang, "/mentions-legales")}
             data-click-sound
-            className="text-muted transition-colors duration-300 ease-[var(--ease-power2-out)] hover:text-foreground"
+            className="transition-colors duration-300 ease-[var(--ease-power2-out)] hover:text-foreground"
           >
             {c.legal}
           </Link>
