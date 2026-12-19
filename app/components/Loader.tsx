@@ -88,13 +88,12 @@ export default function Loader() {
       const tl = gsap.timeline({ onComplete: finish });
 
       // 1. « Önder » sort de son masque lettre par lettre.
-      //    - Opacité sur le mot entier (courte et douce) : elle ne crée pas de décalage parasite.
-      //    - Déplacement par lettre (long et marqué), sur la seule hauteur du masque :
-      //      une course courte garde des écarts réguliers entre les lettres avec expo.out.
+      //    - Pas de fondu : le mot devient visible d'un coup, le masque cache déjà les lettres.
+      //    - Déplacement par lettre (long et marqué) : elles montent depuis le bas du masque
+      //      (yPercent 100 = une hauteur de ligne en dessous ; -100 = elles descendraient du haut).
       const onderMask = el.querySelector<HTMLElement>("[data-onder]");
-      const travel = () => onderMask?.offsetHeight ?? 0;
-      tl.fromTo(onderMask, { opacity: 0 }, { opacity: 1, duration: 0.6, ease: "power1.out" }, 0.2)
-        .fromTo(letters, { y: travel, yPercent: 0 }, { y: 0, duration: 1.2, ease: "expo.out", stagger: 0.05 }, 0.2)
+      tl.set(onderMask, { opacity: 1 }, 0.2)
+        .fromTo(letters, { yPercent: 100 }, { yPercent: 0, duration: 1.2, ease: "power4.out", stagger: 0.08 }, 0.2)
 
         // 2. « Studio. » s'écrit au stylo (vitesse quasi régulière, comme une main).
         //    L'ensemble est piloté par un power1.inOut : le stylo démarre et finit en douceur.

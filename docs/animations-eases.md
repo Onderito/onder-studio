@@ -343,3 +343,78 @@ Anime les lignes du titre à l'entrée de la section :
 - [ ] Les boucles utilisent `sine.inOut`
 - [ ] `prefers-reduced-motion` est géré
 - [ ] Rien ne dépasse 1.5 s pour une entrée de contenu
+
+---
+
+## 13. Notes du lab GSAP : reveal de texte
+
+Repris du projet `smooth-animation` (page `/lab`). La structure, la stack et les réglages ci-dessous décrivent **ce projet-là**, pas ce dépôt, qui n'a ni Lenis ni `/lab`.
+
+### Contexte
+
+Design Engineer freelance (Next.js, TypeScript, Tailwind, GSAP). Je comprends le code. Le but est de développer mon ressenti des paramètres pour obtenir des animations très smooth. Réponses en français.
+
+### Principe
+
+Un reveal = un masque (parent en `overflow: hidden`) + un contenu qui glisse dedans (`yPercent: 100` vers 0). Lignes, mots et stagger ne sont que de la répétition de ça.
+
+### Règles
+
+- Code minimal, valeurs en dur en haut de chaque fichier d'animation (ease, duration, stagger, yPercent).
+- Un commentaire court par paramètre, qui explique ce qu'il change visuellement.
+- N'animer que `transform` et `opacity`.
+- Si un rendu ne me convient pas, dire d'abord quel paramètre est probablement en cause, avant de réécrire le code.
+- Je modifie les valeurs moi-même : relire les fichiers avant d'éditer et garder mes réglages.
+
+### Stack du lab
+
+Next.js 16.5.3 (App Router), React 19, Tailwind 4, gsap 3.15, @gsap/react, lenis 1.3.31. Cette version de Next a des breaking changes : lire `AGENTS.md` et les docs dans `node_modules/next/dist/docs/` avant de coder.
+
+### Structure du lab
+
+- `animations/` : fonctions d'animation pures, qui retournent le tween
+  - `reveal-line.ts` : `revealLine(target)`
+  - `reveal-on-scroll.ts` : `revealOnScroll(target, trigger)`
+- `components/lab/` : une section par sujet (HTML + `useRef` + `useGSAP`)
+  - `RevealLineSection.tsx`, `ScrollRevealSection.tsx`
+- `components/SmoothScroll.tsx` : setup Lenis
+- `app/lab/layout.tsx` : applique Lenis à `/lab` uniquement
+- `app/lab/page.tsx` : empile les sections
+
+### Conventions
+
+```tsx
+const scope = useRef<HTMLElement>(null);
+const tween = useRef<gsap.core.Tween | null>(null);
+
+useGSAP(() => {
+  tween.current = revealLine(".js-line"); // cherché uniquement dans scope
+}, { scope });
+
+// Rejouer : tween.current?.restart()
+
+<span className="block overflow-hidden">
+  <span className="js-line block">Texte</span>
+</span>
+```
+
+- L'élément animé est en `block`, sinon le transform ne s'applique pas.
+- `leading-[1.1]` évite que le masque coupe le bas des lettres (g, p).
+
+### Réglages de référence
+
+| | Déclenchement | Départ | Durée | Ease |
+|---|---|---|---|---|
+| Section 1 (fond noir, 100vh, deux lignes ensemble, bouton Rejouer) | au chargement | `yPercent 100` | 1.2 s | `power4.out` |
+| Section 2 (fond crème `#e8e3d9`, 100vh, sans bouton) | ScrollTrigger, `start "top 80%"`, `toggleActions "play none none reset"` (rejoue quand on remonte puis redescend) | `yPercent 100` | 1.2 s | `expo.out` |
+
+Lenis : `lerp 0.1`, `wheelMultiplier 1`, `autoRaf: false`, piloté par `gsap.ticker`, synchronisé avec `useLenis(ScrollTrigger.update)`.
+
+Les deux sections ont été vérifiées dans le navigateur.
+
+### Appris en route
+
+- Une section déjà visible au chargement déclenche son ScrollTrigger tout de suite. C'est pour ça que la section 1 fait 100vh.
+- Si un reveal paraît mou, réduire d'abord la durée avant de changer d'ease.
+- Avec un masque, `opacity` est inutile.
+- Référence que j'aime : https://annnimate.com (GSAP + Lenis, `expo.out` très présent, masques via SplitText `mask: "lines"`).
