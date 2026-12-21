@@ -23,7 +23,7 @@ const fr = {
   startingPoint: "Le point de départ",
   choices: "Mes choix",
   takeaway: "Ce que j’en retiens",
-  imageSoon: "image à venir",
+  imageSoon: "Image à venir",
   otherExplorations: "Autres explorations",
   // Services
   deliverables: "Ce que tu reçois",
@@ -68,7 +68,7 @@ const en: typeof fr = {
   startingPoint: "The starting point",
   choices: "My choices",
   takeaway: "What I take away",
-  imageSoon: "image coming soon",
+  imageSoon: "Image coming soon",
   otherExplorations: "Other explorations",
   deliverables: "What you get",
   process: "How it works",

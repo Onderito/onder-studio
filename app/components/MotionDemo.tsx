@@ -9,8 +9,8 @@ import { useT } from "./LangProvider";
 const IMAGE = "/images/services/demo-canape.webp";
 
 /**
- * Démonstration du service « Animations » : la même fiche produit arrive deux fois, avec une
- * animation par défaut, puis avec un mouvement réglé. Se lance à l'ouverture, et se rejoue (réglages dans
+ * Démonstration du service « Animations » : la même fiche produit arrive deux fois en même
+ * temps, avec une animation par défaut et avec un mouvement réglé. Se lance à l'ouverture, et se rejoue (réglages dans
  * animations/demo-motion.ts).
  */
 export default function MotionDemo() {

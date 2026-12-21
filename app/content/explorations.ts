@@ -111,7 +111,7 @@ const data: ExplorationData[] = [
             en: "The whole sofa, annotated by hand: Modular design, Deep comfort, Mohair texture",
           },
         },
-        note: { fr: "les annotations sont en Caveat", en: "the annotations are in Caveat" },
+        note: { fr: "Les annotations sont en Caveat", en: "The annotations are in Caveat" },
       },
       {
         title: { fr: "Fraunces, une typo qui a du caractère", en: "Fraunces, a typeface with character" },
@@ -144,7 +144,7 @@ const data: ExplorationData[] = [
             en: "The review section: The kind of sofa you cancel plans for, with Clara M.’s review",
           },
         },
-        note: same("good luck getting up."),
+        note: same("Good luck getting up."),
       },
     ],
     takeaway: { fr: [], en: [] },

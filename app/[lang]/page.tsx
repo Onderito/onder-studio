@@ -54,7 +54,7 @@ const copy = {
     ),
     muses: "Institut de beauté, site vitrine et prise de rendez-vous.",
     kokolimo: "Chauffeur privé sur la Côte d’Azur.",
-    contact: "pour me contacter",
+    contact: "Pour me contacter",
     explorationsTitle: "Explorations personnelles",
     explorationsText: (
       <>
@@ -69,7 +69,7 @@ const copy = {
         m’occupe du design, du développement, ou des deux.
       </>
     ),
-    servicesHint: ["clique sur un service,", "je t’explique tout"],
+    servicesHint: ["Clique sur un service,", "je t’explique tout"],
     endTitle: "Un peu plus de moi, avant qu’on se quitte",
     endText: (
       <>
@@ -102,7 +102,7 @@ const copy = {
     ),
     muses: "Beauty salon, showcase site and online booking.",
     kokolimo: "Private driver on the French Riviera.",
-    contact: "to contact me",
+    contact: "To contact me",
     explorationsTitle: "Personal explorations",
     explorationsText: (
       <>
@@ -116,7 +116,7 @@ const copy = {
         design, the development, or both.
       </>
     ),
-    servicesHint: ["click on a service,", "I’ll explain everything"],
+    servicesHint: ["Click on a service,", "I’ll explain everything"],
     endTitle: "A bit more about me, before we part ways",
     endText: (
       <>

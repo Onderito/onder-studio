@@ -3,8 +3,6 @@ import { gsap } from "./gsap";
 // ─── Réglages de la démonstration « Animations » ────────────────────
 // Durée totale, la même des deux côtés : seul le réglage change, sinon la comparaison triche.
 const DURATION = 1.4;
-// Pause entre la gauche et la droite : on regarde l'une, puis l'autre.
-const PAUSE = 0.35;
 // Attente avant la première lecture : le panneau finit de monter.
 const FIRST_DELAY = 0.7;
 // Vitesse du bouton « Au ralenti ». 0.5 = deux fois plus lent.
@@ -25,15 +23,13 @@ const TEXT_STAGGER = 0.1;
 // ────────────────────────────────────────────────────────────────────
 
 /**
- * Le même contenu animé deux fois, la gauche puis la droite. Retourne la timeline en pause, contenu caché.
+ * Le même contenu animé deux fois, en même temps. Retourne la timeline en pause, contenu caché.
  * `root` contient [data-plain] (le bloc de gauche) et, à droite, [data-frame] (le cadre),
  * [data-image] et les [data-line] (lignes de texte, chacune dans un masque).
  */
 export function serviceDemo(root: HTMLElement) {
   const q = gsap.utils.selector(root);
   const lines = q("[data-line]");
-  // Départ du côté droit, quand le gauche a fini.
-  const right = DURATION + PAUSE;
   // Les lignes finissent en même temps que le reste.
   const lineDuration = DURATION - TEXT_AT - TEXT_STAGGER * (lines.length - 1);
 
@@ -42,9 +38,9 @@ export function serviceDemo(root: HTMLElement) {
       .timeline({ paused: true })
       .fromTo(q("[data-plain]"), { opacity: 0, y: PLAIN_Y }, { opacity: 1, y: 0, duration: DURATION, ease: PLAIN_EASE }, 0)
       // Le cadre s'ouvre de bas en haut pendant que l'image se pose.
-      .fromTo(q("[data-frame]"), { clipPath: "inset(100% 0% 0% 0% round 8px)" }, { clipPath: "inset(0% 0% 0% 0% round 8px)", duration: DURATION, ease: TUNED_EASE }, right)
-      .fromTo(q("[data-image]"), { scale: IMAGE_SCALE }, { scale: 1, duration: DURATION, ease: TUNED_EASE }, right)
-      .fromTo(lines, { yPercent: 110 }, { yPercent: 0, duration: lineDuration, ease: TUNED_EASE, stagger: TEXT_STAGGER }, right + TEXT_AT)
+      .fromTo(q("[data-frame]"), { clipPath: "inset(100% 0% 0% 0% round 8px)" }, { clipPath: "inset(0% 0% 0% 0% round 8px)", duration: DURATION, ease: TUNED_EASE }, 0)
+      .fromTo(q("[data-frame] [data-image]"), { scale: IMAGE_SCALE }, { scale: 1, duration: DURATION, ease: TUNED_EASE }, 0)
+      .fromTo(lines, { yPercent: 110 }, { yPercent: 0, duration: lineDuration, ease: TUNED_EASE, stagger: TEXT_STAGGER }, TEXT_AT)
   );
 }
 
