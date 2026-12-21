@@ -88,7 +88,7 @@ export default function ServiceList() {
             <h2 data-sheet-item className="font-medium text-foreground">
               {active.title}
             </h2>
-            <p data-sheet-item className="mt-4 text-muted">
+            <p data-sheet-item className="mt-2 text-muted">
               {active.intro}
             </p>
 

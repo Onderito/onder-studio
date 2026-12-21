@@ -215,7 +215,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
         {/* Projets sélectionnés */}
         <section data-reveal className="mt-24 flex flex-col">
           <h2 className="font-medium text-foreground">{c.projectsTitle}</h2>
-          <p className="mt-4 max-w-[652px] text-muted">{c.projectsText}</p>
+          <p className="mt-2 max-w-[652px] text-muted">{c.projectsText}</p>
           <div className="mt-[14px]">
             <ProjectList items={clientProjects} />
           </div>
@@ -237,7 +237,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
               </a>
             </p>
           </div>
-          <p className="mt-4 max-w-[660px] text-muted">{c.explorationsText}</p>
+          <p className="mt-2 max-w-[660px] text-muted">{c.explorationsText}</p>
           <div className="mt-[14px]">
             <ExplorationList />
           </div>
@@ -246,7 +246,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
         {/* Services */}
         <section data-reveal className="mt-24 flex flex-col">
           <h2 className="font-medium text-foreground">{c.servicesTitle}</h2>
-          <p className="mt-4 max-w-[660px] text-muted">{c.servicesText}</p>
+          <p className="mt-2 max-w-[660px] text-muted">{c.servicesText}</p>
 
           <div className="relative mt-[30px]">
             {/* Annotation (grands écrans) : indique que les services s'ouvrent au clic. */}
@@ -282,7 +282,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
 
         {/* Fin de page */}
         <section data-reveal className="mt-24 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-          <div className="flex max-w-[374px] flex-col gap-4">
+          <div className="flex max-w-[374px] flex-col gap-2">
             <h2 className="font-medium text-foreground">{c.endTitle}</h2>
             <p className="max-w-[315px] text-muted">{c.endText}</p>
           </div>
