@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
 
+/** Même largeur pour les trois démonstrations, et pour les images des explorations. */
+export const DEMO_WIDTH = "max-w-[560px]";
+
 export const demoLinkClass =
   "cursor-pointer text-foreground underline decoration-from-font [text-underline-position:from-font] transition-opacity duration-300 ease-[var(--ease-power2-out)] hover:opacity-60";
 

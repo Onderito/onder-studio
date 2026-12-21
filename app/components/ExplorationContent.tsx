@@ -4,9 +4,12 @@ import type { Exploration, ExplorationImage } from "../content/explorations";
 import { ui } from "../content/ui";
 import type { Locale } from "../i18n";
 
-/** Même bordure 0.5px et même ombre douce que les photos de la page Voyages. */
+/**
+ * Cadre commun à toutes les images : même largeur, même hauteur, quelle que soit la capture. Elle
+ * est affichée en entier au centre, sans être coupée.
+ */
 const FRAME =
-  "rounded-[4px] shadow-[0_0_0_0.5px_rgba(110,111,111,0.25),0_1px_2px_rgba(41,41,41,0.06),0_12px_32px_-12px_rgba(41,41,41,0.12)]";
+  "flex aspect-[3/2] w-full max-w-[560px] items-center justify-center rounded-[8px] bg-surface p-3 md:p-6";
 
 /** Image du projet, ou emplacement réservé en pointillés bleus (comme les vignettes d'exploration). */
 function Visual({
@@ -21,21 +24,22 @@ function Visual({
 }) {
   if ("src" in image) {
     return (
-      <Image
-        src={image.src}
-        alt={image.alt}
-        width={image.width}
-        height={image.height}
-        sizes="(min-width: 840px) 778px, 100vw"
-        priority={priority}
-        className={`block h-auto w-full ${FRAME}`}
-      />
+      <div className={FRAME}>
+        <Image
+          src={image.src}
+          alt={image.alt}
+          width={image.width}
+          height={image.height}
+          sizes="(min-width: 600px) 512px, 100vw"
+          priority={priority}
+          className="block h-auto max-h-full w-auto max-w-full rounded-[4px] shadow-[0_0_0_0.5px_rgba(110,111,111,0.25),0_1px_2px_rgba(41,41,41,0.06)]"
+        />
+      </div>
     );
   }
   return (
     <div
-      className="relative grid w-full place-items-center rounded-[4px] bg-surface/40"
-      style={{ aspectRatio: image.ratio }}
+      className="relative grid aspect-[3/2] w-full max-w-[560px] place-items-center rounded-[4px] bg-surface/40"
     >
       <svg className="absolute inset-0 size-full overflow-visible" aria-hidden>
         <rect
@@ -129,11 +133,11 @@ export default function ExplorationContent({
               </div>
               <figure className="relative mt-6">
                 <Visual image={c.image} soon={t.imageSoon} />
-                {/* Annotation dans la marge (grands écrans), en dehors des lignes guides */}
+                {/* Annotation à droite de l'image, quand il y a la place */}
                 {c.note && (
                   <figcaption
                     {...hand}
-                    className="font-hand absolute left-[calc(100%+30px)] top-6 hidden w-[190px] text-muted min-[1240px]:block"
+                    className="font-hand absolute left-[584px] top-6 hidden w-[190px] text-muted min-[840px]:block"
                   >
                     {c.note}
                   </figcaption>

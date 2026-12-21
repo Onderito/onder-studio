@@ -3,7 +3,7 @@
 import { useRef } from "react";
 import { prefersReducedMotion, useGSAP } from "../animations/gsap";
 import { playFirst, replay, serviceDemo } from "../animations/demo-motion";
-import DemoFooter, { demoLinkClass } from "./DemoFooter";
+import DemoFooter, { DEMO_WIDTH, demoLinkClass } from "./DemoFooter";
 import { useT } from "./LangProvider";
 
 const IMAGE = "/images/services/demo-canape.webp";
@@ -42,7 +42,7 @@ export default function MotionDemo() {
   );
 
   return (
-    <div ref={root}>
+    <div ref={root} className={DEMO_WIDTH}>
       <div className="grid grid-cols-2 gap-4 md:gap-6">
         {/* Par défaut : un seul bloc */}
         <figure className="flex flex-col gap-3">

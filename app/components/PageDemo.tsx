@@ -4,7 +4,7 @@ import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { slideTo, tour, type PageSize } from "../animations/demo-page";
 import { prefersReducedMotion, useGSAP } from "../animations/gsap";
 import { fraunces } from "../fonts";
-import DemoFooter from "./DemoFooter";
+import DemoFooter, { DEMO_WIDTH } from "./DemoFooter";
 import { useT } from "./LangProvider";
 
 // Largeurs simulées (px) : d'un téléphone à un ordinateur.
@@ -99,7 +99,7 @@ export default function PageDemo() {
   };
 
   return (
-    <div ref={root}>
+    <div ref={root} className={DEMO_WIDTH}>
       {/* La place de la page reste réservée : le texte dessous ne bouge pas. */}
       <div className="relative" style={{ height: `calc(${HEIGHT}px * var(--page-scale))` }}>
         <div
