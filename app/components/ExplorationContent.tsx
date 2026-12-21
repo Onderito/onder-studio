@@ -133,7 +133,7 @@ export default function ExplorationContent({
                 {c.note && (
                   <figcaption
                     {...hand}
-                    className="font-hand absolute left-[calc(100%+30px)] top-6 hidden w-[200px] text-muted min-[1240px]:block"
+                    className="font-hand absolute left-[calc(100%+30px)] top-6 hidden w-[190px] text-muted min-[1240px]:block"
                   >
                     {c.note}
                   </figcaption>

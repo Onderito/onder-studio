@@ -1,12 +1,10 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
-import gsap from "gsap";
-import { DrawSVGPlugin } from "gsap/DrawSVGPlugin";
+import { useRef, useState } from "react";
+import { prefersReducedMotion, useGSAP } from "../animations/gsap";
+import { playLoader } from "../animations/loader";
+import { triggerReveal } from "../animations/reveal-signal";
 import { STUDIO_STROKES } from "./studio-path";
-import { triggerReveal } from "./reveal";
-
-gsap.registerPlugin(DrawSVGPlugin);
 
 /*
  * Toutes les cotes viennent de la maquette Figma (Loader, 1728 × 1117),
@@ -41,114 +39,55 @@ function markLoaderSeen() {
  */
 export const LOADER_SEEN_SCRIPT = `try{if(sessionStorage.getItem("${SEEN_KEY}")==="1")document.documentElement.setAttribute("data-loader-seen","")}catch(e){}`;
 
+/** Bords de la colonne de la page, si ses lignes guides sont affichées (pas sur mobile). */
+function guidedColumn() {
+  const guides = Array.from(document.querySelectorAll("[data-guide]"));
+  const visible = guides.some((g) => getComputedStyle(g).display !== "none");
+  return (visible && document.querySelector("main")?.getBoundingClientRect()) || null;
+}
+
+/** Écran d'arrivée « Önder Studio. » (réglages et déroulé dans animations/loader.ts). */
 export default function Loader() {
   const root = useRef<HTMLDivElement>(null);
   const [done, setDone] = useState(false);
 
-  useLayoutEffect(() => {
-    const el = root.current;
-    if (!el) return;
+  useGSAP(
+    () => {
+      const el = root.current;
+      if (!el) return;
 
-    // Une seule fois par session (onglet) : si déjà vu, LOADER_SEEN_SCRIPT a masqué
-    // le loader en CSS avant le premier affichage, il n'y a rien à animer.
-    if (hasSeenLoader()) {
-      triggerReveal();
-      return;
-    }
-
-    const html = document.documentElement;
-    html.style.overflow = "hidden";
-    // Le loader révèle toujours le haut de la page, même après un rechargement.
-    history.scrollRestoration = "manual";
-    window.scrollTo(0, 0);
-    // Marqué vu à la fin (et non au début) : en dev, le Strict Mode lance l'effet deux fois.
-    const finish = () => {
-      triggerReveal(); // sécurité : déjà déclenché pendant la sortie en temps normal
-      markLoaderSeen();
-      html.style.overflow = "";
-      setDone(true);
-    };
-
-    const mm = gsap.matchMedia();
-
-    mm.add("(prefers-reduced-motion: no-preference)", () => {
-      const letters = gsap.utils.toArray<HTMLElement>("[data-letter]", el);
-      const pens = gsap.utils.toArray<SVGPathElement>("[data-pen]", el);
-
-      // Écriture : chaque geste à vitesse constante (durée proportionnelle à sa longueur),
-      // avec une micro-pause quand le stylo se lève entre deux gestes.
-      const write = gsap.timeline({ paused: true });
-      pens.forEach((pen, i) => {
-        const length = pen.getTotalLength();
-        write
-          .set(pen, { visibility: "visible", immediateRender: false }, i === 0 ? 0 : "+=0.03")
-          .fromTo(pen, { drawSVG: "0%" }, { drawSVG: "100%", duration: Math.max(length, 6) / 100, ease: "none" });
-      });
-
-      const tl = gsap.timeline({ onComplete: finish });
-
-      // 1. « Önder » sort de son masque lettre par lettre.
-      //    - Pas de fondu : le mot devient visible d'un coup, le masque cache déjà les lettres.
-      //    - Déplacement par lettre (long et marqué) : elles montent depuis le bas du masque
-      //      (yPercent 100 = une hauteur de ligne en dessous ; -100 = elles descendraient du haut).
-      const onderMask = el.querySelector<HTMLElement>("[data-onder]");
-      tl.set(onderMask, { opacity: 1 }, 0.2)
-        .fromTo(letters, { yPercent: 100 }, { yPercent: 0, duration: 1.2, ease: "power4.out", stagger: 0.08 }, 0.2)
-
-        // 2. « Studio. » s'écrit au stylo (vitesse quasi régulière, comme une main).
-        //    L'ensemble est piloté par un power1.inOut : le stylo démarre et finit en douceur.
-        .to(write, { progress: 1, duration: 1.3, ease: "power1.inOut" }, 0.75)
-
-        // On remet la page en haut avant la sortie (le navigateur restaure le scroll après coup).
-        .call(() => window.scrollTo(0, 0), undefined, "+=0.6");
-
-      // 3. Sortie : le fond bleu devient les deux lignes guides de la colonne.
-      //    Les textes ne bougent pas, ils s'effacent sur place.
-      const content = el.querySelector("[data-content]");
-      const guides = Array.from(document.querySelectorAll<HTMLElement>("[data-guide]"));
-      const column = document.querySelector("main")?.getBoundingClientRect();
-      const guidesVisible = column && guides.some((g) => getComputedStyle(g).display !== "none");
-
-      if (column && guidesVisible) {
-        const vw = window.innerWidth;
-        const mid = (column.left + column.right) / 2;
-        // Le fond est découpé par un polygone : un rectangle extérieur (l → r) percé
-        // d'un trou intérieur (hl → hr). En fin de course, il ne reste que deux bandes
-        // de 1px pile sur les lignes pointillées de la page.
-        const clip = { l: 0, r: vw, hl: mid, hr: mid };
-        const applyClip = () => {
-          el.style.clipPath =
-            `polygon(evenodd, ${clip.l}px 0, ${clip.r}px 0, ${clip.r}px 100%, ${clip.l}px 100%, ${clip.l}px 0, ` +
-            `${clip.hl}px 0, ${clip.hl}px 100%, ${clip.hr}px 100%, ${clip.hr}px 0, ${clip.hl}px 0)`;
-        };
-
-        tl
-          // a. Le bleu se resserre sur la largeur de la colonne (808px).
-          .to(clip, { l: column.left, r: column.right, duration: 0.8, ease: "power3.inOut", onUpdate: applyClip })
-          // b. Les textes s'effacent sur place pendant la fin du resserrement…
-          .to(content, { opacity: 0, duration: 0.4, ease: "power2.in" }, "-=0.35")
-          // …puis le bleu s'ouvre au centre (après le fondu, pour ne pas couper les textes).
-          .to(clip, { hl: column.left + 1, hr: column.right - 1, duration: 0.9, ease: "power3.inOut", onUpdate: applyClip })
-          // Le contenu de la page entre quand le bleu est déjà presque réduit à ses lignes
-          // (0.6s sur 0.9s d'ouverture, soit environ 85 % du trajet en power3.inOut).
-          .call(triggerReveal, undefined, "<0.6")
-          // c. Les deux bandes pleines laissent place aux lignes pointillées de la page.
-          .to(el, { opacity: 0, duration: 0.4, ease: "power1.out" });
-      } else {
-        // Mobile (pas de lignes guides) : simple fondu, textes immobiles.
-        tl.to(el, { opacity: 0, duration: 0.5, ease: "power2.in" }).call(triggerReveal, undefined, "<0.3");
+      // Une seule fois par session (onglet) : si déjà vu, LOADER_SEEN_SCRIPT a masqué
+      // le loader en CSS avant le premier affichage, il n'y a rien à animer.
+      if (hasSeenLoader()) {
+        triggerReveal();
+        return;
       }
-    });
 
-    mm.add("(prefers-reduced-motion: reduce)", () => {
-      finish();
-    });
+      const html = document.documentElement;
+      // Marqué vu à la fin (et non au début) : en dev, le Strict Mode lance l'effet deux fois.
+      const finish = () => {
+        triggerReveal(); // sécurité : déjà déclenché pendant la sortie en temps normal
+        markLoaderSeen();
+        html.style.overflow = "";
+        setDone(true);
+      };
+      if (prefersReducedMotion()) {
+        finish();
+        return;
+      }
 
-    return () => {
-      mm.revert();
-      html.style.overflow = "";
-    };
-  }, []);
+      html.style.overflow = "hidden";
+      // Le loader révèle toujours le haut de la page, même après un rechargement.
+      history.scrollRestoration = "manual";
+      window.scrollTo(0, 0);
+
+      playLoader(el, { column: guidedColumn(), onReveal: triggerReveal, onComplete: finish });
+      return () => {
+        html.style.overflow = "";
+      };
+    },
+    { scope: root },
+  );
 
   if (done) return null;
 
@@ -169,7 +108,7 @@ export default function Loader() {
         style={{ fontSize: `min(${BASE}px, 22vw)`, width: em(426.2), height: em(156) }}
       >
         {/*
-          « Önder » : Geist Bold, dans un masque overflow: hidden ajusté aux lettres.
+          « Önder » : Helvetica Bold, dans un masque overflow: hidden ajusté aux lettres.
           La ligne fait 225px (1.5em) mais les lettres n'en occupent que 137px
           (du haut du tréma à la ligne de base) : le masque fait 152px, 8px de marge
           au-dessus du tréma, et le texte est remonté de 23.6px à l'intérieur pour
@@ -179,7 +118,8 @@ export default function Loader() {
           data-onder
           className="absolute overflow-hidden font-bold leading-normal whitespace-nowrap"
           // Caché avant l'hydratation ; GSAP gère ensuite l'opacité.
-          style={{ left: em(-6.3), top: em(11.2), height: em(152), letterSpacing: em(-6), opacity: 0 }}
+          // paddingRight : sans lui, le masque rognait le bout du « r » (letter-spacing négatif).
+          style={{ left: em(-6.3), top: em(11.2), height: em(152), paddingRight: em(10), letterSpacing: em(-6), opacity: 0 }}
           aria-label="Önder"
         >
           <div style={{ marginTop: em(-23.6) }}>

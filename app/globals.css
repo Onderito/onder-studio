@@ -15,22 +15,28 @@
   --ease-power3-inout: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
+/* Helvetica n'est pas chargée : c'est celle de l'appareil. Helvetica Neue d'abord, car elle seule a
+   une graisse medium (500) sur Mac et iPhone. Sans Helvetica (Windows, Android) : Arial ou équivalent. */
+:root {
+  --font-helvetica: "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
   --color-accent: var(--accent);
   --color-surface: var(--surface);
-  --font-sans: var(--font-geist);
+  --font-sans: var(--font-helvetica);
   --font-hand: var(--font-caveat);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-geist), system-ui, sans-serif;
+  font-family: var(--font-helvetica);
   font-weight: 400;
-  /* Taille unique sur tout le projet : 14px (Geist et Caveat).
+  /* Taille unique sur tout le projet : 14px (seul le Caveat est en 16px, voir .font-hand).
      La hiérarchie passe par la graisse (400/500) et la couleur, pas par la taille. */
   font-size: 14px;
   line-height: 1.4; /* ~20px pour 14px : un peu plus d'air qu'en 16px, pour garder le confort de lecture */
@@ -53,10 +59,10 @@ html[data-loader-seen] [data-loader] {
   }
 }
 
-/* Annotations manuscrites : Caveat, toujours en 14px. Usage : className="font-hand" */
+/* Annotations manuscrites : Caveat, toujours en 16px : ses lettres sont plus petites que celles d'Helvetica. Usage : className="font-hand" */
 .font-hand {
   font-family: var(--font-caveat), cursive;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 400;
 }
 

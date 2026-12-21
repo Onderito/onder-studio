@@ -48,39 +48,3 @@ export function CarIcon({ className }: IconProps) {
     </svg>
   );
 }
-
-/** Plume / crayon (Design & direction artistique). */
-export function PenIcon({ className }: IconProps) {
-  return (
-    <svg {...base} className={className}>
-      {/* Corps du crayon, en diagonale */}
-      <path d="M15.5 4.5l4 4L9 19l-4.75.75L5 15 15.5 4.5z" />
-      {/* Bague */}
-      <path d="M13.5 6.5l4 4" />
-    </svg>
-  );
-}
-
-/** Chevrons de code (Développement web). */
-export function CodeIcon({ className }: IconProps) {
-  return (
-    <svg {...base} className={className}>
-      <path d="M8.5 7.5 4 12l4.5 4.5M15.5 7.5 20 12l-4.5 4.5" />
-      <path d="M13.25 5.5l-2.5 13" />
-    </svg>
-  );
-}
-
-/** Courbe d'animation, une ease (Animations & interactions). */
-export function EaseIcon({ className }: IconProps) {
-  return (
-    <svg {...base} className={className}>
-      {/* Axes */}
-      <path d="M4.5 4.5v15h15" />
-      {/* Courbe expo.out : départ rapide, arrivée en douceur */}
-      <path d="M4.5 19.5C7 9 10.5 6.5 19.5 6.25" />
-      {/* Point de fin */}
-      <circle cx="19.5" cy="6.25" r="1" />
-    </svg>
-  );
-}

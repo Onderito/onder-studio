@@ -3,7 +3,17 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import gsap from "gsap";
+import { prefersReducedMotion, useGSAP } from "../animations/gsap";
+import {
+  fadeMusic,
+  growPhoto,
+  hidePhoto,
+  hideStage,
+  resetStage,
+  showPhoto,
+  showStage,
+  stopMusicFade,
+} from "../animations/voyages-switch";
 import VoyagesGallery, { type GalleryApi } from "./VoyagesGallery";
 import VoyagesGrid from "./VoyagesGrid";
 import VoyagesScroll from "./VoyagesScroll";
@@ -15,9 +25,6 @@ import LangToggle from "./LangToggle";
 import { useHref, useT } from "./LangProvider";
 import SoundToggle from "./SoundToggle";
 import { useSoundOn } from "./sound";
-
-const VOLUME = 0.8;
-const FADE = 1.5; // fondu d'entrée et de sortie de la musique, en secondes
 
 type Mode = "defilement" | "galerie";
 /** Téléphone : la galerie devient une grille libre sur deux colonnes (voir VoyagesGrid). */
@@ -70,26 +77,13 @@ export default function Voyages() {
     const p = new FilePlayer(soundtrack);
     player.current = p;
     return () => {
-      gsap.killTweensOf(p);
+      stopMusicFade(p);
       p.destroy();
     };
   }, []);
 
   useEffect(() => {
-    const p = player.current;
-    if (!p) return;
-    gsap.killTweensOf(p);
-    const fade = {
-      duration: FADE,
-      ease: "power1.inOut",
-      onUpdate: () => p.applyLevel(),
-    };
-    if (soundOn) {
-      p.play();
-      gsap.to(p, { ...fade, level: VOLUME });
-    } else {
-      gsap.to(p, { ...fade, level: 0, onComplete: () => p.pause() });
-    }
+    if (player.current) fadeMusic(player.current, soundOn);
   }, [soundOn]);
 
   // --- Échap : retour à l'accueil.
@@ -123,15 +117,12 @@ export default function Voyages() {
   /** Retour à un état propre : page visible, aucune copie, aucune photo cachée. */
   const recover = useCallback(() => {
     setMorph(null);
-    gsap.killTweensOf(stage.current);
-    gsap.set(stage.current, { opacity: 1 });
-    const hidden = stage.current?.querySelectorAll("[data-morph-target]");
-    if (hidden?.length) gsap.set(hidden, { autoAlpha: 1, clearProps: "visibility" });
+    resetStage(stage.current);
   }, []);
 
   const switchTo = (next: Mode, photo?: number) => {
     if (next === mode || switching.current) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduce = prefersReducedMotion();
     const focus = next === "defilement" && !reduce ? gallery.current?.focus(photo) : null;
     if (photo !== undefined) current.current = photo;
     const id = ++switchId.current;
@@ -143,11 +134,8 @@ export default function Voyages() {
     safety.current = window.setTimeout(() => {
       if (endSwitch(id)) recover();
     }, 4000);
-    gsap.to(stage.current, {
-      opacity: 0,
-      duration: reduce ? 0 : 0.25,
-      ease: "power2.in",
-      overwrite: true,
+    hideStage(stage.current, {
+      instant: reduce,
       onComplete: () => {
         if (id !== switchId.current) return;
         if (focus) current.current = focus.index;
@@ -157,13 +145,13 @@ export default function Voyages() {
       },
     });
   };
-  useEffect(() => {
-    // Le défilement révèle lui-même la page quand la photo a fini de grandir (voir onReady).
-    if (morph) return;
-    if (endSwitch(switchId.current))
-      gsap.to(stage.current, { opacity: 1, duration: 0.3, ease: "power2.out", overwrite: true });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode]);
+  useGSAP(
+    () => {
+      // Le défilement révèle lui-même la page quand la photo a fini de grandir (voir onReady).
+      if (!morph && endSwitch(switchId.current)) showStage(stage.current);
+    },
+    { scope: stage, dependencies: [mode] },
+  );
 
   const onActiveChange = useCallback((i: number) => {
     current.current = i;
@@ -175,8 +163,7 @@ export default function Voyages() {
     // Pas de copie à faire grandir (ou déjà lancée : en dev, React monte deux fois) :
     // le défilement apparaît simplement.
     if (!el || !from || el.dataset.running) {
-      if (!el && endSwitch(id))
-        gsap.to(stage.current, { opacity: 1, duration: 0.3, ease: "power2.out", overwrite: true });
+      if (!el && endSwitch(id)) showStage(stage.current);
       return;
     }
     el.dataset.running = "1";
@@ -185,39 +172,19 @@ export default function Voyages() {
     const image = box.querySelector("img");
     // La vraie photo reste cachée pendant le zoom : sinon on la voit déjà à sa place, derrière
     // la copie qui grandit, et la copie semble repasser par-dessus la même image.
-    gsap.set(box, { autoAlpha: 0 });
-    // La copie grandit de sa place en galerie jusqu'au cadre du défilement, en se recadrant
-    // au passage (l'image reste en « cover » dans un cadre qui change de proportions).
-    gsap
-      .timeline({
-        onComplete: () => {
-          // On ne retire la copie qu'une fois la vraie photo chargée et décodée : sinon on
-          // verrait un instant le cadre vide (le flash). Les deux sont identiques, pixel près.
-          const done = () => {
-            gsap.set(box, { autoAlpha: 1, clearProps: "visibility" });
-            delete box.dataset.morphTarget;
-            if (endSwitch(id)) setMorph(null);
-          };
-          if (image && !image.complete) image.addEventListener("load", done, { once: true });
-          else if (image) image.decode().then(done, done);
-          else done();
-        },
-      })
-      .fromTo(
-        el,
-        { left: from.left, top: from.top, width: from.width, height: from.height },
-        // Départ franc puis longue arrivée en douceur : la photo « s'ouvre » vers nous.
-        {
-          left: rect.left,
-          top: rect.top,
-          width: rect.width,
-          height: rect.height,
-          duration: 0.8,
-          ease: "power4.out",
-        },
-      )
-      // Le défilement (photos voisines, lieux, légende) apparaît pendant le zoom, pas après.
-      .to(stage.current, { opacity: 1, duration: 0.5, ease: "power2.out", overwrite: true }, 0.15);
+    hidePhoto(box);
+    growPhoto(el, from, rect, stage.current, () => {
+      // On ne retire la copie qu'une fois la vraie photo chargée et décodée : sinon on
+      // verrait un instant le cadre vide (le flash). Les deux sont identiques, pixel près.
+      const done = () => {
+        showPhoto(box);
+        delete box.dataset.morphTarget;
+        if (endSwitch(id)) setMorph(null);
+      };
+      if (image && !image.complete) image.addEventListener("load", done, { once: true });
+      else if (image) image.decode().then(done, done);
+      else done();
+    });
   }, [endSwitch]);
 
   return (

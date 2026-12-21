@@ -67,8 +67,8 @@ const data: ExplorationData[] = [
       en: "How I’d sell a high-end sofa.",
     },
     intro: {
-      fr: "Puffa, une marque de canapé fictive, autour d’une seule question : comment je vendrais un canapé haut de gamme ?",
-      en: "Puffa, a fictional sofa brand, built around a single question: how would I sell a high-end sofa?",
+      fr: "Puffa, une marque de canapé fictive, autour d’une seule question, comment je vendrais un canapé haut de gamme ?",
+      en: "Puffa, a fictional sofa brand, built around a single question, how would I sell a high-end sofa?",
     },
     meta: [
       { label: { fr: "Type", en: "Type" }, value: { fr: "Maquette fictive", en: "Fictional mockup" } },
@@ -87,11 +87,11 @@ const data: ExplorationData[] = [
     },
     context: {
       fr: [
-        "Je voulais proposer ma direction : comment, moi, je présenterais un canapé haut de gamme pour donner envie de l’acheter.",
+        "Je voulais proposer ma direction, montrer comment, moi, je présenterais un canapé haut de gamme pour donner envie de l’acheter.",
         "Tout est resté en maquette, que j’ai mise en mouvement dans une série de trois vidéos, publiées en réels sur Instagram et sur TikTok.",
       ],
       en: [
-        "I wanted to put forward my own direction: how I would present a high-end sofa to make people want to buy it.",
+        "I wanted to put forward my own direction, to show how I would present a high-end sofa to make people want to buy it.",
         "It all stayed a mockup, which I brought to life in a series of three videos, posted as reels on Instagram and TikTok.",
       ],
     },
@@ -99,8 +99,8 @@ const data: ExplorationData[] = [
       {
         title: { fr: "Des images générées avec Midjourney", en: "Images generated with Midjourney" },
         text: {
-          fr: "Le canapé, comme la personne qui s’y endort, viennent de Midjourney. Tout passe par les prompts, et c’est là que c’est compliqué : générer de très belles images sans que ça fasse trop IA.",
-          en: "The sofa, like the person falling asleep on it, comes from Midjourney. Everything goes through prompts, and that’s where it gets tricky: generating really beautiful images that don’t look too AI.",
+          fr: "Le canapé, comme la personne qui s’y endort, viennent de Midjourney. Tout passe par les prompts, et c’est là que c’est compliqué, générer de très belles images sans que ça fasse trop IA.",
+          en: "The sofa, like the person falling asleep on it, comes from Midjourney. Everything goes through prompts, and that’s where it gets tricky, generating really beautiful images that don’t look too AI.",
         },
         image: {
           src: "/images/explorations/puffa/annotations.webp",
@@ -132,7 +132,7 @@ const data: ExplorationData[] = [
       {
         title: { fr: "Un seul avis, comme une vraie personne", en: "A single review, like a real person" },
         text: {
-          fr: "La partie dont je suis le plus fier. Au lieu d’une liste d’avis, un seul : celui de Clara, présenté comme si c’était une personne bien réelle.",
+          fr: "La partie dont je suis le plus fier. Au lieu d’une liste d’avis, un seul, celui de Clara, présenté comme si c’était une personne bien réelle.",
           en: "The part I’m proudest of. Instead of a list of reviews, just one: Clara’s, presented as if she were a real person.",
         },
         image: {
@@ -158,8 +158,8 @@ const data: ExplorationData[] = [
       en: "A proposal to showcase a skincare brand’s products.",
     },
     intro: {
-      fr: "Une proposition pour une vraie marque de soins de la peau, avec un objectif : mettre enfin le produit en valeur.",
-      en: "A proposal for a real skincare brand, with one goal: finally putting the product in the spotlight.",
+      fr: "Une proposition pour une vraie marque de soins de la peau, avec un objectif, mettre enfin le produit en valeur.",
+      en: "A proposal for a real skincare brand, with one goal, finally putting the product in the spotlight.",
     },
     meta: [
       { label: { fr: "Type", en: "Type" }, value: { fr: "Proposition à un prospect", en: "Proposal to a prospect" } },
@@ -176,11 +176,11 @@ const data: ExplorationData[] = [
     },
     context: {
       fr: [
-        "La marque existe vraiment, mais je n’ai pas travaillé avec la cliente : c’était seulement une proposition. Je ne présente donc pas son site actuel comme un « avant ».",
+        "La marque existe vraiment, mais je n’ai pas travaillé avec la cliente, c’était seulement une proposition. Je ne présente donc pas son site actuel comme un « avant ».",
         "Sur son site, le produit n’était pas mis en valeur. Ici, c’était tout mon objectif.",
       ],
       en: [
-        "The brand really exists, but I didn’t work with the client: it was only a proposal. So I’m not showing her current site as a “before”.",
+        "The brand really exists, but I didn’t work with the client, it was only a proposal. So I’m not showing her current site as a “before”.",
         "On her site, the product wasn’t showcased. Here, that was my whole goal.",
       ],
     },
@@ -204,8 +204,8 @@ const data: ExplorationData[] = [
       {
         title: { fr: "Rassurer avant de vendre", en: "Reassure before selling" },
         text: {
-          fr: "Juste avant les produits, quatre repères : la livraison, le support 24/7, le suivi personnalisé et l’expertise coréenne. C’est elle qui démarque la marque. Ensuite, chaque soin a sa grande photo et son prix bien lisible.",
-          en: "Right before the products, four markers: delivery, 24/7 support, personalized follow-up and Korean expertise. That expertise is what sets the brand apart. Then each product gets its own large photo and a clearly readable price.",
+          fr: "Juste avant les produits, quatre repères, la livraison, le support 24/7, le suivi personnalisé et l’expertise coréenne. C’est elle qui démarque la marque. Ensuite, chaque soin a sa grande photo et son prix bien lisible.",
+          en: "Right before the products, four markers, delivery, 24/7 support, personalized follow-up and Korean expertise. That expertise is what sets the brand apart. Then each product gets its own large photo and a clearly readable price.",
         },
         image: {
           src: "/images/explorations/sbcare/essentiels.webp",

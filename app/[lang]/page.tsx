@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import LangToggle from "../components/LangToggle";
+import LegalLink from "../components/LegalLink";
 import Logo from "../components/Logo";
 import PageReveal from "../components/PageReveal";
 import PixelHover from "../components/PixelHover";
@@ -30,26 +31,25 @@ const copy = {
   fr: {
     intro: (
       <>
-        <Hl>Design engineer</Hl> indépendant. Je conçois et développe <Hl>des sites de A à Z</Hl>, de la{" "}
-        <Hl>direction artistique</Hl> à la <Hl>mise en ligne</Hl>. Je travaille autant <Hl>l’identité visuelle</Hl>{" "}
-        que la façon dont le site réagit et se parcourt.
+        Je conçois et développe des <Hl>sites et boutiques en ligne sur mesure</Hl>, qui{" "}
+        <Hl>ressemblent à ta marque</Hl>. Chaque maquette est <Hl>dessinée de zéro</Hl>, sans template, puis je
+        la développe moi-même.
       </>
     ),
     details: (
       <>
-        J’accorde beaucoup d’importance aux <Hl>détails</Hl> et à la <Hl>qualité</Hl> d’exécution. Une
-        typographie, une image, une interaction : chaque choix contribue à <Hl>l’ensemble</Hl>. Je veux créer des
-        sites qui ont du <Hl>caractère</Hl>, et qu’on a envie d’<Hl>explorer.</Hl>
+        Je peux passer des heures sur une typographie ou sur la façon dont une image apparaît. Ça ne se remarque
+        pas toujours, mais <Hl>ça se ressent</Hl>, on reste plus longtemps et on{" "}
+        <Hl>se souvient de ta marque</Hl>.
       </>
     ),
     instagram: "Tu peux me suivre sur Instagram",
-    project: "Tu as un projet en tête ?",
-    projectCta: "Parlons de ton site",
+    project: "Ton site ne te ressemble pas encore ?",
+    projectCta: "On en parle 15 minutes",
     projectsTitle: "Projets sélectionnés",
     projectsText: (
       <>
-        Des <Hl>sites</Hl> que j’ai conçus et développés pour mes <Hl>clients</Hl>, avec une attention portée à
-        leur <Hl>identité</Hl>, à leurs <Hl>besoins</Hl> et à l’expérience de leurs <Hl>visiteurs</Hl>.
+        Des sites <Hl>dessinés et développés</Hl> de bout en bout. Le mieux, c’est encore d’<Hl>aller les voir</Hl>.
       </>
     ),
     muses: "Institut de beauté, site vitrine et prise de rendez-vous.",
@@ -58,52 +58,46 @@ const copy = {
     explorationsTitle: "Explorations personnelles",
     explorationsText: (
       <>
-        Un <Hl>espace</Hl> pour tester mes idées : des <Hl>interfaces</Hl>, des <Hl>univers visuels</Hl> et des{" "}
-        <Hl>interactions</Hl> que je crée librement, pour le plaisir <Hl>d’explorer</Hl>.
+        Personne ne m’a <Hl>confié ces projets</Hl>, mais j’aurais bien aimé. Alors je les ai{" "}
+        <Hl>dessinés quand même</Hl>.
       </>
     ),
     servicesTitle: "Ce qu’on peut créer ensemble",
     servicesText: (
       <>
-        Tu as une idée, un site à <Hl>refaire</Hl> ou un <Hl>projet</Hl> à lancer ? Je peux{" "}
-        <Hl>t’accompagner</Hl> sur le <Hl>design</Hl>, le <Hl>développement</Hl> ou les <Hl>deux</Hl>. On pose une{" "}
-        <Hl>direction</Hl> et je m’occupe de lui donner <Hl>vie</Hl>, jusqu’aux <Hl>dernières interactions</Hl>.
+        Tu as un <Hl>objet à vendre</Hl>, un <Hl>lieu à montrer</Hl> ou une <Hl>histoire à raconter</Hl> ? Je
+        m’occupe du design, du développement, ou des deux.
       </>
     ),
-    servicesCta: "On en parle ?",
     servicesHint: ["clique sur un service,", "je t’explique tout"],
     endTitle: "Un peu plus de moi, avant qu’on se quitte",
     endText: (
       <>
-        Mes <Hl>voyages</Hl>, ma <Hl>personne,</Hl> racontés en <Hl>images</Hl> et en <Hl>musique</Hl>.
+        Mes <Hl>voyages</Hl>, en <Hl>images</Hl> et en <Hl>musique</Hl>.
       </>
     ),
     endCta: "Je prends place",
-    legal: "Mentions légales",
   },
   en: {
     intro: (
       <>
-        Independent <Hl>design engineer</Hl>. I design and build <Hl>websites from A to Z</Hl>, from{" "}
-        <Hl>art direction</Hl> to <Hl>launch</Hl>. I work on <Hl>visual identity</Hl> as much as on how the site
-        reacts and feels to browse.
+        I design and build <Hl>custom websites and online stores</Hl> that <Hl>look like your brand</Hl>. Every design is{" "}
+        <Hl>drawn from scratch</Hl>, no template, then I build it myself.
       </>
     ),
     details: (
       <>
-        I care a lot about <Hl>details</Hl> and the <Hl>quality</Hl> of execution. A typeface, an image, an
-        interaction: every choice adds up to <Hl>the whole</Hl>. I want to create sites with <Hl>character</Hl>,
-        that people want to <Hl>explore.</Hl>
+        I can spend hours on a typeface, or on the way an image appears. You don’t always notice it, but{" "}
+        <Hl>you can feel it</Hl>, people stay longer and <Hl>remember your brand</Hl>.
       </>
     ),
     instagram: "You can follow me on Instagram",
-    project: "Got a project in mind?",
-    projectCta: "Let’s talk about your site",
+    project: "Your site doesn’t feel like you yet?",
+    projectCta: "Let’s talk for 15 minutes",
     projectsTitle: "Selected projects",
     projectsText: (
       <>
-        <Hl>Websites</Hl> I designed and built for my <Hl>clients</Hl>, with close attention to their{" "}
-        <Hl>identity</Hl>, their <Hl>needs</Hl> and their <Hl>visitors</Hl>’ experience.
+        Websites <Hl>designed and built</Hl> from start to finish. The best thing is to <Hl>go and see them</Hl>.
       </>
     ),
     muses: "Beauty salon, showcase site and online booking.",
@@ -112,28 +106,24 @@ const copy = {
     explorationsTitle: "Personal explorations",
     explorationsText: (
       <>
-        A <Hl>space</Hl> to test my ideas: <Hl>interfaces</Hl>, <Hl>visual worlds</Hl> and{" "}
-        <Hl>interactions</Hl> I create freely, for the joy of <Hl>exploring</Hl>.
+        Nobody <Hl>asked me for these projects</Hl>, but I wish they had. So I <Hl>designed them anyway</Hl>.
       </>
     ),
     servicesTitle: "What we can create together",
     servicesText: (
       <>
-        Got an idea, a site to <Hl>redo</Hl> or a <Hl>project</Hl> to launch? I can <Hl>help you</Hl> with{" "}
-        <Hl>design</Hl>, <Hl>development</Hl> or <Hl>both</Hl>. We set a <Hl>direction</Hl> and I bring it to{" "}
-        <Hl>life</Hl>, down to the <Hl>last interactions</Hl>.
+        Got an <Hl>object to sell</Hl>, a <Hl>place to show</Hl> or a <Hl>story to tell</Hl>? I take care of the
+        design, the development, or both.
       </>
     ),
-    servicesCta: "Shall we talk?",
     servicesHint: ["click on a service,", "I’ll explain everything"],
     endTitle: "A bit more about me, before we part ways",
     endText: (
       <>
-        My <Hl>travels</Hl>, <Hl>who I am,</Hl> told through <Hl>images</Hl> and <Hl>music</Hl>.
+        My <Hl>travels</Hl>, in <Hl>images</Hl> and <Hl>music</Hl>.
       </>
     ),
     endCta: "Take a seat",
-    legal: "Legal notice",
   },
 };
 
@@ -238,7 +228,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
             {/* Annotation dans la marge droite (grands écrans) : suit ce titre, quelle que soit la taille du texte. */}
             <p
               data-reveal-hand
-              className="font-hand absolute left-[calc(100%+30px)] top-[23px] hidden w-[323px] text-muted min-[1240px]:block"
+              className="font-hand absolute left-[calc(100%+30px)] top-[23px] hidden w-max text-muted min-[1240px]:block"
             >
               {c.contact}
               <br />
@@ -256,12 +246,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
         {/* Services */}
         <section data-reveal className="mt-24 flex flex-col">
           <h2 className="font-medium text-foreground">{c.servicesTitle}</h2>
-          <p className="mt-4 max-w-[660px] text-muted">
-            {c.servicesText}{" "}
-            <a href={BOOKING} target="_blank" rel="noreferrer" className={linkClass}>
-              {c.servicesCta}
-            </a>
-          </p>
+          <p className="mt-4 max-w-[660px] text-muted">{c.servicesText}</p>
 
           <div className="relative mt-[30px]">
             {/* Annotation (grands écrans) : indique que les services s'ouvrent au clic. */}
@@ -313,13 +298,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
         {/* Pied de page : signature à gauche, mentions légales à droite, calées sur la colonne */}
         <footer className="mt-24 flex items-center justify-between gap-4 text-[12px] text-muted">
           <p>© 2026 Önder Studio</p>
-          <Link
-            href={localePath(lang, "/mentions-legales")}
-            data-click-sound
-            className="transition-colors duration-300 ease-[var(--ease-power2-out)] hover:text-foreground"
-          >
-            {c.legal}
-          </Link>
+          <LegalLink />
         </footer>
       </div>
     </main>

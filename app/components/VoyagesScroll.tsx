@@ -2,9 +2,16 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import gsap from "gsap";
 import { Observer } from "gsap/Observer";
-import { ScrollToPlugin } from "gsap/ScrollToPlugin";
+import { gsap, prefersReducedMotion, useGSAP } from "../animations/gsap";
+import {
+  captionIn,
+  focusPhoto,
+  INACTIVE_SCALE,
+  placePhotos,
+  slideTo,
+  stopSlide,
+} from "../animations/voyages-scroll";
 import { voyages as voyageData, type Voyage } from "../content/voyages";
 import { useT, useVoyages } from "./LangProvider";
 import FocusBlur from "./FocusBlur";
@@ -17,15 +24,9 @@ export const SCROLL_IMAGE_SIZES =
   "(min-width: 840px) 808px, calc(100vw - 32px)";
 /** Cadre de la photo active dans la maquette (808 × 730) : toutes les photos y sont recadrées. */
 const FRAME_RATIO = 808 / 730;
-const INACTIVE_SCALE = 602 / 808;
 /** Bandes floues : du bord de l'écran au bord de la photo centrée (mêmes limites de taille que
  *  les photos). --label : place du lieu écrit sous la photo sur petit écran. */
 const BLUR_HEIGHT = `calc(50svh - min(${ACTIVE_WIDTH / FRAME_RATIO / 2}px, 35svh, (100vw - 32px) / ${2 * FRAME_RATIO}) - var(--label))`;
-/** La photo qu'on quitte se referme (ease in), puis la nouvelle s'ouvre (expo.out). */
-const CLOSE = { duration: 0.6, ease: "power3.in" };
-const OPEN = { duration: 1.3, ease: "expo.out", delay: 0.3 };
-/** Défilement guidé : un geste = une photo, quelle que soit la vitesse du scroll. */
-const SLIDE = { duration: 0.9, ease: "power3.inOut" };
 /**
  * Façon de défiler :
  * - "guided" : un geste = une photo (voir wheel-gesture.ts) ;
@@ -166,31 +167,21 @@ export default function VoyagesScroll({
   // --- Fermeture / ouverture : la photo qu'on quitte se referme d'abord, en accélérant,
   //     puis la nouvelle s'ouvre, ses bords s'agrandissent et ralentissent en douceur.
   const shown = useRef<number | null>(null);
-  useEffect(() => {
-    const els = frames.current;
-    const reduce = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    // Au doigt, la taille suit le scroll (effet suivant).
-    if (isTouch()) return;
-    // Premier affichage : on place les photos sans animation.
-    if (shown.current === null || reduce) {
-      els.forEach((el, i) => {
-        if (el) gsap.set(el, { scale: i === active ? 1 : INACTIVE_SCALE });
-      });
+  useGSAP(
+    () => {
+      // Au doigt, la taille suit le scroll (effet suivant).
+      if (isTouch()) return;
+      // Premier affichage : on place les photos sans animation.
+      if (shown.current === null || prefersReducedMotion()) placePhotos(frames.current, active);
+      else focusPhoto(frames.current, active);
       shown.current = active;
-      return;
-    }
-    els.forEach((el, i) => {
-      if (!el) return;
-      if (i === active) {
-        gsap.to(el, { ...OPEN, scale: 1, overwrite: true });
-      } else if (gsap.getProperty(el, "scale") !== INACTIVE_SCALE) {
-        gsap.to(el, { ...CLOSE, scale: INACTIVE_SCALE, overwrite: true });
-      }
-    });
-    shown.current = active;
-  }, [active]);
+      // Page quittée : useGSAP annule les tailles, il faudra les replacer sans animation au retour.
+      return () => {
+        shown.current = null;
+      };
+    },
+    { scope: list, dependencies: [active] },
+  );
 
   // --- Au doigt : chaque photo grandit en approchant du centre de l'écran et rapetisse en
   //     s'en éloignant. C'est une animation CSS liée au scroll (globals.css) : le navigateur
@@ -250,18 +241,12 @@ export default function VoyagesScroll({
   }, []);
 
   // --- Légende : la nouvelle apparaît en fondu avec une légère montée (même entrée que la page).
-  useEffect(() => {
-    if (
-      !caption.current ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    )
-      return;
-    gsap.fromTo(
-      caption.current,
-      { opacity: 0, y: 8 },
-      { opacity: 1, y: 0, duration: 0.6, ease: "power2.out", overwrite: true },
-    );
-  }, [active]);
+  useGSAP(
+    () => {
+      if (caption.current && !prefersReducedMotion()) captionIn(caption.current);
+    },
+    { scope: caption, dependencies: [active] },
+  );
 
   // --- Défilement guidé : chaque geste (molette, trackpad, glissé au doigt, flèches) amène
   //     la photo suivante ou précédente au centre, avec une animation qu'on maîtrise.
@@ -281,14 +266,8 @@ export default function VoyagesScroll({
       0,
       el.offsetTop + el.offsetHeight / 2 - window.innerHeight / 2,
     );
-    const reduce = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    gsap.to(window, {
-      ...SLIDE,
-      duration: reduce ? 0 : SLIDE.duration,
-      scrollTo: { y, autoKill: false },
-      overwrite: true,
+    slideTo(y, {
+      instant: prefersReducedMotion(),
       // Le verrou tombe dès que la photo est arrivée (ou si l'animation est interrompue) :
       // l'inertie du trackpad, elle, est filtrée à la source (voir onWheel).
       onComplete: () => {
@@ -310,10 +289,7 @@ export default function VoyagesScroll({
   //     le scroll natif, avec le même recentrage à l'arrêt.
   useEffect(() => {
     if (SCROLL_MODE !== "smooth") return;
-    gsap.registerPlugin(ScrollToPlugin);
-    const reduce = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
+    const reduce = prefersReducedMotion();
     const maxY = () =>
       document.documentElement.scrollHeight - window.innerHeight;
     let target = window.scrollY;
@@ -405,7 +381,7 @@ export default function VoyagesScroll({
   }, []);
 
   useEffect(() => {
-    gsap.registerPlugin(Observer, ScrollToPlugin);
+    gsap.registerPlugin(Observer);
     goToRef.current = goTo;
     if (SCROLL_MODE !== "guided") return; // voir l'effet « scroll amorti » plus bas
     // Écrans tactiles : scroll natif et libre, la photo active suit le centre de l'écran. Pas
@@ -481,7 +457,7 @@ export default function VoyagesScroll({
     return () => {
       observer.kill();
       window.removeEventListener("wheel", onWheel);
-      gsap.killTweensOf(window);
+      stopSlide();
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("resize", onResize);
     };

@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, type RefObject } from "react";
+import { useRef, type RefObject } from "react";
 import Image from "next/image";
-import gsap from "gsap";
+import { prefersReducedMotion, useGSAP } from "../animations/gsap";
+import { gridIn } from "../animations/voyages-gallery";
 import { useT, useVoyages } from "./LangProvider";
 import type { GalleryApi } from "./VoyagesGallery";
 
@@ -44,7 +45,7 @@ export default function VoyagesGrid({
   const items = useRef<(HTMLElement | null)[]>([]);
   const images = useRef<(HTMLImageElement | null)[]>([]);
 
-  useEffect(() => {
+  useGSAP(() => {
     // Arrivée : la photo qu'on regardait, centrée à l'écran.
     const el = items.current[focusIndex];
     if (el && focusIndex > 0) {
@@ -53,17 +54,13 @@ export default function VoyagesGrid({
     }
 
     // Les photos à l'écran montent en fondu, l'une après l'autre.
-    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (!prefersReducedMotion()) {
       const visible = items.current.filter((item): item is HTMLElement => {
         if (!item) return false;
         const r = item.getBoundingClientRect();
         return r.bottom > 0 && r.top < window.innerHeight;
       });
-      gsap.fromTo(
-        visible,
-        { opacity: 0, y: 24 },
-        { opacity: 1, y: 0, duration: 0.9, ease: "expo.out", stagger: 0.05, clearProps: "opacity,transform" },
-      );
+      gridIn(visible);
     }
 
     // Pour la bascule vers le défilement : la photo tapée, à faire grandir jusqu'à sa place.
@@ -77,9 +74,8 @@ export default function VoyagesGrid({
     return () => {
       apiRef.current = null;
     };
-    // focusIndex ne sert qu'au placement de départ.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    // Une seule fois, à l'arrivée : focusIndex ne sert qu'au placement de départ.
+  });
 
   const columns = [0, 1].map((col) => voyages.map((v, i) => ({ v, i })).filter(({ i }) => i % 2 === col));
 

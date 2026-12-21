@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Caveat } from "next/font/google";
+import { Caveat } from "next/font/google";
 import { notFound } from "next/navigation";
 import ClickSounds from "../components/ClickSounds";
 import LangProvider from "../components/LangProvider";
@@ -8,13 +8,7 @@ import { Analytics } from "@vercel/analytics/next";
 import { hasLocale, locales } from "../i18n";
 import "../globals.css";
 
-// Geist : Regular (400) et Medium (500) sur le site, Bold (700) réservé au loader.
-const geist = Geist({
-  variable: "--font-geist",
-  subsets: ["latin"],
-  weight: ["400", "500", "700"],
-});
-
+// Le texte est en Helvetica, déjà installée sur l'appareil (voir --font-helvetica dans globals.css).
 // Caveat : annotations et « Studio. » du logo. Bold (700) réservé au loader.
 const caveat = Caveat({
   variable: "--font-caveat",
@@ -35,12 +29,12 @@ const SEO = {
   fr: {
     title: "Önder Ulas · Design engineer indépendant",
     description:
-      "Design engineer indépendant. Je conçois et développe des sites de A à Z, de la direction artistique à la mise en ligne.",
+      "Je conçois et développe des sites et boutiques en ligne sur mesure, qui ressemblent à ta marque. Chaque maquette est dessinée de zéro, sans template.",
   },
   en: {
     title: "Önder Ulas · Independent design engineer",
     description:
-      "Independent design engineer. I design and build websites from A to Z, from art direction to launch.",
+      "I design and build custom websites and online stores that look like your brand. Every design is drawn from scratch, no template.",
   },
 };
 
@@ -80,7 +74,7 @@ export default async function RootLayout({
   return (
     <html
       lang={lang}
-      className={`${geist.variable} ${caveat.variable} h-full antialiased`}
+      className={`${caveat.variable} h-full antialiased`}
       // data-loader-seen est ajouté par le script ci-dessous avant l'hydratation.
       suppressHydrationWarning
     >

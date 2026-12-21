@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState, type RefObject } from "react";
 import Image from "next/image";
-import gsap from "gsap";
+import { gsap, prefersReducedMotion, useGSAP } from "../animations/gsap";
+import { galleryIn } from "../animations/voyages-gallery";
 import { voyages } from "../content/voyages";
 import { useT, useVoyages } from "./LangProvider";
 import { playClick } from "./sound";
@@ -18,8 +19,6 @@ const MARGIN = 96;
 const SMOOTH = 0.1;
 /** Élan au relâchement d'un glissé : la vitesse du geste prolonge le mouvement. */
 const THROW = 14;
-/** Entrée : la toile part zoomée et les photos resserrées vers le centre, puis tout se place. */
-const ENTER = { zoom: 1.8, gather: 0.45, duration: 1.6, ease: "expo.out" };
 
 /** Place de chaque photo sur la toile, à l'échelle, les plus grandes réduites. */
 const placed = voyages.map((v) => {
@@ -77,7 +76,7 @@ export default function VoyagesGallery({
   const [dragging, setDragging] = useState(false);
   const [explored, setExplored] = useState(false);
 
-  useEffect(() => {
+  useGSAP(() => {
     const view = viewport.current;
     const el = canvas.current;
     if (!view || !el) return;
@@ -113,9 +112,7 @@ export default function VoyagesGallery({
     setX(pos.x);
     setY(pos.y);
 
-    const reduce = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
+    const reduce = prefersReducedMotion();
     const tick = () => {
       const k = reduce ? 1 : 1 - Math.pow(1 - SMOOTH, gsap.ticker.deltaRatio());
       pos.x += (target.x - pos.x) * k;
@@ -229,44 +226,18 @@ export default function VoyagesGallery({
       },
     };
 
-    // Entrée : la toile part zoomée sur le centre de l'écran, les photos resserrées vers lui,
-    // puis tout se dézoome et chaque photo glisse à sa place.
-    const photos = gsap.utils.toArray<HTMLElement>("[data-gallery-photo]", el);
+    // Entrée : la toile se dézoome depuis le centre de l'écran, les photos glissent à leur place.
     if (!reduce) {
-      const ox = window.innerWidth / 2 - pos.x;
-      const oy = window.innerHeight / 2 - pos.y;
-      gsap.set(el, { transformOrigin: `${ox}px ${oy}px` });
-      gsap.fromTo(
-        el,
-        { scale: ENTER.zoom },
-        { scale: 1, duration: ENTER.duration, ease: ENTER.ease },
-      );
-      photos.forEach((ph, i) => {
-        const p = layout[i];
-        gsap.fromTo(
-          ph,
-          {
-            x: (ox - (p.x + p.w / 2)) * ENTER.gather,
-            y: (oy - (p.y + p.h / 2)) * ENTER.gather,
-            opacity: 0,
-          },
-          {
-            x: 0,
-            y: 0,
-            opacity: 1,
-            duration: ENTER.duration,
-            ease: ENTER.ease,
-            // Les photos proches du centre se placent en premier.
-            delay: Math.min(0.25, Math.hypot(ox - p.x, oy - p.y) / 6000),
-          },
-        );
+      const photos = gsap.utils.toArray<HTMLElement>("[data-gallery-photo]", el);
+      galleryIn(el, photos, layout, {
+        x: window.innerWidth / 2 - pos.x,
+        y: window.innerHeight / 2 - pos.y,
       });
     }
 
     return () => {
       apiRef.current = null;
       gsap.ticker.remove(tick);
-      gsap.killTweensOf([el, ...photos]);
       view.removeEventListener("pointerdown", onDown);
       view.removeEventListener("pointermove", onMove);
       view.removeEventListener("pointerup", onUp);
@@ -275,9 +246,8 @@ export default function VoyagesGallery({
       view.removeEventListener("wheel", onWheel);
       window.removeEventListener("resize", onResize);
     };
-    // focusIndex ne sert qu'au placement de départ.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    // Une seule fois, à l'arrivée : focusIndex ne sert qu'au placement de départ.
+  }, { scope: viewport });
 
   return (
     <div

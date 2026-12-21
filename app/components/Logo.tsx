@@ -2,12 +2,10 @@
 
 import { useRef } from "react";
 import Link from "next/link";
-import gsap from "gsap";
-import { DrawSVGPlugin } from "gsap/DrawSVGPlugin";
+import { prefersReducedMotion, useGSAP } from "../animations/gsap";
+import { rewriteLogo } from "../animations/logo";
 import { useHref, useT } from "./LangProvider";
 import { STUDIO_STROKES } from "./studio-path";
-
-gsap.registerPlugin(DrawSVGPlugin);
 
 /*
  * « Studio. » est dessiné dans le même repère que le loader (Caveat 72px, viewBox 160 × 92),
@@ -22,34 +20,19 @@ const SCALE = 16 / 72;
  */
 export default function Logo() {
   const root = useRef<HTMLAnchorElement>(null);
+  const studio = useRef<SVGSVGElement>(null);
+  const pens = useRef<(SVGPathElement | null)[]>([]);
   const tl = useRef<gsap.core.Timeline | null>(null);
   const href = useHref();
   const t = useT();
 
+  const { contextSafe } = useGSAP({ scope: root });
   const replay = () => {
-    const el = root.current;
-    if (!el || tl.current?.isActive()) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
-    const pens = gsap.utils.toArray<SVGPathElement>("[data-logo-pen]", el);
-    const studio = el.querySelector("[data-logo-studio]");
-
-    // Même écriture que le loader : chaque geste à vitesse constante, micro-pause entre deux.
-    const write = gsap.timeline({ paused: true });
-    pens.forEach((pen, i) => {
-      write
-        .set(pen, { visibility: "visible" }, i === 0 ? 0 : "+=0.03")
-        .fromTo(pen, { drawSVG: "0%" }, { drawSVG: "100%", duration: Math.max(pen.getTotalLength(), 6) / 100, ease: "none", immediateRender: false });
-    });
-
-    tl.current = gsap
-      .timeline()
-      // « Studio. » s'efface…
-      .to(studio, { opacity: 0, duration: 0.25, ease: "power1.out" })
-      .set(pens, { visibility: "hidden" })
-      .set(studio, { opacity: 1 })
-      // …puis le stylo le réécrit (power1.inOut : démarrage et fin en douceur).
-      .to(write, { progress: 1, duration: 1, ease: "power1.inOut" });
+    const svg = studio.current;
+    if (!svg || tl.current?.isActive() || prefersReducedMotion()) return;
+    contextSafe(() => {
+      tl.current = rewriteLogo(svg, pens.current.filter((p) => p !== null));
+    })();
   };
 
   return (
@@ -68,6 +51,7 @@ export default function Logo() {
       {/* « Studio. » posé au-dessus de « der » : ligne de base 14px au-dessus de celle de « Önder », et départ à 66 % de sa largeur, comme dans le loader. */}
       <span data-reveal-hand className="col-start-1 row-start-1 ml-[35px] -mt-[6.3px] self-start text-accent">
         <svg
+          ref={studio}
           data-logo-studio
           aria-hidden
           viewBox="0 0 160 92"
@@ -77,9 +61,12 @@ export default function Logo() {
         >
           <defs>
             <mask id="logo-studio-pen" maskUnits="userSpaceOnUse" x="-10" y="-10" width="180" height="112">
-              {STUDIO_STROKES.map((d) => (
+              {STUDIO_STROKES.map((d, i) => (
                 <path
                   key={d}
+                  ref={(el) => {
+                    pens.current[i] = el;
+                  }}
                   data-logo-pen
                   d={d}
                   fill="none"
