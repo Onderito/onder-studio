@@ -289,7 +289,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
           <Link
             href={localePath(lang, "/voyages")}
             data-click-sound
-            className="flex h-[42px] min-w-[150px] shrink-0 whitespace-nowrap items-center justify-center rounded-[4px] bg-accent p-[10px] text-white transition-opacity duration-300 ease-[var(--ease-power2-out)] hover:opacity-85"
+            className="flex h-[42px] min-w-[150px] shrink-0 whitespace-nowrap items-center justify-center rounded-[4px] bg-accent p-[10px] text-white transition-colors duration-300 ease-[var(--ease-power2-out)] hover:bg-[color-mix(in_srgb,var(--color-accent),var(--color-foreground)_25%)]"
           >
             {c.endCta}
           </Link>

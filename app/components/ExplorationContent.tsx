@@ -92,7 +92,7 @@ export default function ExplorationContent({
       <section {...reveal} className="mt-[120px] flex flex-col">
         <p className="text-muted">{t.personalExploration}</p>
         <h1 className="mt-[2px] font-medium text-foreground">{e.title}</h1>
-        <p className="mt-8 max-w-[660px] text-muted">{e.intro}</p>
+        <p className="mt-2 max-w-[660px] text-muted">{e.intro}</p>
         {/* Infos du projet */}
         <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
           {e.meta.map((m) => (
@@ -112,7 +112,7 @@ export default function ExplorationContent({
       <section {...reveal} className="mt-24 flex flex-col">
         <h2 className="font-medium text-foreground">{t.startingPoint}</h2>
         {e.context.map((t, i) => (
-          <p key={i} className="mt-4 max-w-[660px] text-muted">
+          <p key={i} className={`${i === 0 ? "mt-2" : "mt-4"} max-w-[660px] text-muted`}>
             {t}
           </p>
         ))}
@@ -126,7 +126,7 @@ export default function ExplorationContent({
             <article key={c.title} className="flex flex-col">
               <div className="relative flex gap-3">
                 <Bullet />
-                <div className="flex max-w-[600px] flex-col gap-[2px]">
+                <div className="flex max-w-[600px] flex-col gap-2">
                   <h3 className="text-foreground">{c.title}</h3>
                   <p className="text-muted">{c.text}</p>
                 </div>
@@ -153,7 +153,7 @@ export default function ExplorationContent({
         <section {...reveal} className="mt-24 flex flex-col">
           <h2 className="font-medium text-foreground">{t.takeaway}</h2>
           {e.takeaway.map((t, i) => (
-            <p key={i} className="mt-4 max-w-[660px] text-muted">
+            <p key={i} className={`${i === 0 ? "mt-2" : "mt-4"} max-w-[660px] text-muted`}>
               {t}
             </p>
           ))}

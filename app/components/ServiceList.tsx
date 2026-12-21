@@ -101,7 +101,7 @@ export default function ServiceList() {
             <h3 data-sheet-item className="mt-10 font-medium text-foreground">
               {t.deliverables}
             </h3>
-            <ul data-sheet-item className="mt-3 flex flex-col gap-2">
+            <ul data-sheet-item className="mt-2 flex flex-col gap-2">
               {active.deliverables.map((d) => (
                 <li key={d} className="flex items-baseline gap-3 text-muted">
                   {/* Puce : le petit carré bleu, signature du site. */}
@@ -114,7 +114,7 @@ export default function ServiceList() {
             <h3 data-sheet-item className="mt-10 font-medium text-foreground">
               {t.process}
             </h3>
-            <ol data-sheet-item className="mt-3 flex flex-wrap gap-x-2 gap-y-1 text-muted">
+            <ol data-sheet-item className="mt-2 flex flex-wrap gap-x-2 gap-y-1 text-muted">
               {active.steps.map((step, i) => (
                 <li key={step} className="flex gap-2">
                   {i > 0 && <span aria-hidden>→</span>}

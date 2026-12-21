@@ -10,6 +10,10 @@ const CONTENT_AT = 0.2;
 const STAGGER = 0.06;
 /** Fermeture : moment où le voile commence à s'effacer. */
 const FADE_AT = 0.2;
+/** Tirer pour fermer : distance (px) à partir de laquelle il se ferme. Plus petit = plus facile. */
+const CLOSE_DISTANCE = 80;
+/** Vitesse (px par ms) d'un geste rapide, qui ferme même sur une courte distance. Plus petit = plus facile. */
+const CLOSE_SPEED = 0.25;
 
 /** Passage d'un panneau à l'autre : le nouveau monte un peu après que l'ancien commence à descendre. */
 export const SWAP_DELAY = 0.25;
@@ -63,10 +67,15 @@ export function resetSheet(dialog: HTMLElement) {
 
 // --- Glisser le panneau vers le bas.
 
-/** Le panneau est saisi : on arrête ce qui bougeait. */
+/** Le panneau est saisi : on arrête ce qui bougeait, et on renvoie sa position en px (0 = à sa place). */
 export function grabSheet(dialog: HTMLElement) {
   const { panel, veil } = partsOf(dialog);
+  if (!panel) return 0;
   gsap.killTweensOf([panel, veil]);
+  // Saisi pendant l'ouverture : sa position est encore en %, on la passe en px pour qu'il puisse remonter.
+  const y = Number(gsap.getProperty(panel, "y")) + (Number(gsap.getProperty(panel, "yPercent")) / 100) * panel.offsetHeight;
+  gsap.set(panel, { yPercent: 0, y });
+  return y;
 }
 
 /** Le panneau suit le geste (y en px), le voile s'éclaircit à mesure qu'il descend. */
@@ -77,8 +86,11 @@ export function dragSheet(dialog: HTMLElement, y: number) {
   gsap.set(veil, { opacity: 1 - Math.max(0, y) / panel.offsetHeight });
 }
 
-/** Distance dont le panneau est descendu, en px. */
-export const sheetOffset = (dialog: HTMLElement) => Number(gsap.getProperty(partsOf(dialog).panel, "y"));
+/** Au relâchement : fermer ? Un geste rapide décide seul (vers le bas ou vers le haut), sinon c'est la distance. */
+export function shouldClose(distance: number, speed: number) {
+  if (speed < -CLOSE_SPEED) return false;
+  return distance > CLOSE_DISTANCE || (speed > CLOSE_SPEED && distance > 10);
+}
 
 /** Relâché trop tôt : il remonte à sa place. */
 export function settleSheet(dialog: HTMLElement) {
