@@ -16,7 +16,8 @@ const VOLUME = 0.6;
 const LATE = 0.15;
 
 export type EntrySound = {
-  play: (name: Name, options?: { volume?: number; rate?: number; pan?: number }) => void;
+  /** `soft` : coupe les aigus au-dessus de cette fréquence (Hz). */
+  play: (name: Name, options?: { volume?: number; rate?: number; pan?: number; soft?: number }) => void;
   /** À appeler dans le clic. */
   start: () => void;
   stop: () => void;
@@ -51,7 +52,7 @@ export function createEntrySound(): EntrySound {
       buffers = Object.fromEntries(NAMES.map((n) => [n, files[n].map(decode)]));
     },
 
-    play(name, { volume = 1, rate = 1, pan = 0 } = {}) {
+    play(name, { volume = 1, rate = 1, pan = 0, soft } = {}) {
       const audio = ctx;
       const output = out;
       const choices = buffers[name];
@@ -66,7 +67,9 @@ export function createEntrySound(): EntrySound {
         gain.gain.value = volume;
         const panner = audio.createStereoPanner();
         panner.pan.value = pan;
-        source.connect(gain).connect(panner).connect(output);
+        gain.connect(panner).connect(output);
+        if (soft) source.connect(new BiquadFilterNode(audio, { type: "lowpass", frequency: soft })).connect(gain);
+        else source.connect(gain);
         source.start();
       });
     },

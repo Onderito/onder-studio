@@ -22,9 +22,22 @@ const LAND_EASE = "power1.in";
 // Les lettres deviennent la vraie photo pendant cette première part du rangement, tant qu'elle est grande.
 const PHOTO_FADE = 0.5;
 
-// Sons : écart entre deux frappes pendant la phrase, et volume. Le recul est silencieux.
+// Sons : écart entre deux frappes pendant la phrase, et volume.
 const TYPE_GAP = 0.055;
 const TYPE_VOLUME = 0.3;
+// Sons du recul : quelques frappes sourdes qui s'espacent. Pour chacune, son moment (secondes) et son volume.
+const BACK_TOUCHES = [
+  [0.24, 0.5],
+  [0.44, 0.42],
+  [0.6, 0.34],
+  [0.78, 0.26],
+  [1.02, 0.18],
+];
+// Hauteur de la première (1 = d'origine, plus bas = plus grave), et ce que chaque suivante perd.
+const BACK_RATE = 0.8;
+const BACK_RATE_STEP = 0.03;
+// Aigus coupés au-dessus de cette fréquence, en Hz (plus bas = plus sourd).
+const BACK_SOFT = 2600;
 // ────────────────────────────────────────────────────────────────────
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -79,10 +92,14 @@ export function playEntry(
     tl.call(() => sound.play("tic", { volume, rate: 0.95 + hash(i + 3) * 0.2 }), undefined, lerp(start, end, u) + jitter);
   }
 
-  // 3. On recule, le portrait devient net, sans aucun son.
+  // 3. On recule, le portrait devient net, avec quelques frappes sourdes.
   tl.to(state, { zoom: 0, duration: BACK, ease: "power3.inOut" }, back)
     .to(state, { dim: 0, duration: BACK * 0.7 }, back + 0.1)
     .to(state, { sharp: 1, duration: BACK * 0.6, ease: "power1.in" }, back + BACK * 0.38);
+  BACK_TOUCHES.forEach(([at, volume], i) => {
+    const options = { volume, rate: BACK_RATE - i * BACK_RATE_STEP, pan: i % 2 ? 0.25 : -0.25, soft: BACK_SOFT };
+    tl.call(() => sound.play("tic", options), undefined, back + at);
+  });
 
   // 4. Il se range à la place de la photo de profil, et la page apparaît autour.
   tl.call(() => window.scrollTo(0, 0), undefined, land)

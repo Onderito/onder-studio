@@ -131,7 +131,8 @@ export function createAsciiPortrait(
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
     if (!center) return;
-    Object.assign(state, { size: Math.min(h * SIZE_H, w * SIZE_W), cx: w / 2, cy: h / 2 });
+    // Taille entière : l'image du rangement tombe pile sur les mêmes pixels que les lettres.
+    Object.assign(state, { size: Math.round(Math.min(h * SIZE_H, w * SIZE_W)), cx: w / 2, cy: h / 2 });
     hole = { x: buttons.offsetWidth / 2 + HOLE_MARGIN, y: buttons.offsetHeight / 2 + HOLE_MARGIN };
     const cell = Math.min(ZOOM_CELL_MAX, Math.max(ZOOM_CELL_MIN, w * ZOOM_CELL));
     zoomMax = Math.max(1.2, cell / (state.size / COLS));
@@ -180,17 +181,16 @@ export function createAsciiPortrait(
     const image = newCanvas(state.size * dpr, state.size * dpr);
     const c = image.getContext("2d");
     if (!c) return [];
-    c.scale(image.width / state.size, image.height / state.size);
-    const cw = state.size / COLS;
-    const ch = state.size / ROWS;
-    c.font = `500 ${ch * 0.98}px ${FONT}`;
-    c.textAlign = "center";
-    c.textBaseline = "middle";
-    c.fillStyle = ink;
+    // Avec les lettres préparées, comme à la fin du recul : redessinées autrement, elles changeraient de
+    // place et de noirceur d'une image à l'autre, et on verrait un sursaut.
+    const { cell, image: letters } = sprites[0];
+    const cw = image.width / COLS;
+    const ch = image.height / ROWS;
     for (let row = 0; row < ROWS; row++) {
       for (let col = 0; col < COLS; col++) {
         const level = density(col, row);
-        if (level) c.fillText(RAMP[level], (col + 0.5) * cw, (row + 0.5) * ch);
+        const sx = (LETTER_INDEX.get(RAMP[level]) ?? 0) * cell;
+        if (level) c.drawImage(letters, sx, 0, cell, cell, (col + 0.5) * cw - cell / 2, (row + 0.5) * ch - cell / 2, cell, cell);
       }
     }
     return shrinkable(image);
@@ -204,9 +204,12 @@ export function createAsciiPortrait(
     const t = place ? state.land : 0;
     const end = place ?? { left: 0, top: 0, width: state.size, height: state.size };
     // Taille divisée régulièrement (et non soustraite) : à l'œil, la vitesse du rétrécissement est constante.
-    const scale = (state.size / end.width) ** (1 - t);
-    const width = end.width * scale;
-    const height = end.height * scale;
+    // Largeur et hauteur à part : la photo n'est pas tout à fait carrée, le portrait si. Avec une seule
+    // échelle, le visage s'écraserait d'un coup au départ.
+    const scaleX = (state.size / end.width) ** (1 - t);
+    const scaleY = (state.size / end.height) ** (1 - t);
+    const width = end.width * scaleX;
+    const height = end.height * scaleY;
     // La position suit la taille : tout converge vers le même point, comme un seul zoom.
     const way = t === 0 ? 0 : (state.size - width) / (state.size - end.width);
     const x = state.cx - state.size / 2 + (end.left - state.cx + state.size / 2) * way;
@@ -218,7 +221,7 @@ export function createAsciiPortrait(
       // Contour invisible : sans cette marge, Safari n'efface pas le bord de la photo quand elle rétrécit et
       // laisse des traits derrière elle. (will-change les évite aussi, mais rend la photo floue en grand.)
       photo.style.outline = "2px solid rgba(255,255,255,0.01)";
-      photo.style.transform = t === 1 ? "none" : `translate(${x - place.left}px, ${y - place.top}px) scale(${scale})`;
+      photo.style.transform = t === 1 ? "none" : `translate(${x - place.left}px, ${y - place.top}px) scale(${scaleX}, ${scaleY})`;
       photo.style.opacity = String(state.photo);
     }
 
@@ -238,6 +241,11 @@ export function createAsciiPortrait(
     if (!ctx) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
+    // Portrait net et entier : dès qu'il part se ranger, il devient une seule image.
+    if (!landing && state.land > 0) {
+      landing = true;
+      place = avatar()?.getBoundingClientRect() ?? null;
+    }
     if (landing) {
       drawLanding(ctx);
       return;
@@ -252,7 +260,8 @@ export function createAsciiPortrait(
 
     // Taille fixe : vraies lettres, parfaitement nettes. Pendant le zoom : lettres préparées, car le
     // navigateur devrait sinon recalculer chaque lettre à chaque image, et l'animation saccaderait.
-    const zooming = state.zoom > 0 && state.zoom < 1;
+    // On les garde jusqu'au rangement (sharp > 0), sinon le portrait sursaute à la fin du recul.
+    const zooming = state.zoom < 1 && (state.zoom > 0 || state.sharp > 0);
     const set = zooming ? (sprites.find((s) => s.ch >= ch * dpr * 0.999) ?? sprites[sprites.length - 1]) : null;
     const side = set ? (set.cell / set.ch) * ch : 0;
     const put = (letter: string, isBlue: boolean, x: number, y: number) => {
@@ -324,16 +333,11 @@ export function createAsciiPortrait(
         }
         if (!level) continue;
         ctx.globalAlpha = alpha;
-        const isBlue = state.dim < 0.2 && state.sharp < 1 && Math.floor(beat + own * 40) % 26 === 0;
+        const isBlue = state.dim < 0.2 && own >= state.sharp && Math.floor(beat + own * 40) % 26 === 0;
         put(isBlue ? pick(i + beat) : RAMP[level], isBlue, x, y);
       }
     }
     ctx.globalAlpha = 1;
-    // Portrait net et entier : à la prochaine image, le rangement prend la suite.
-    if (state.sharp >= 1 && state.zoom <= 0) {
-      landing = true;
-      place = avatar()?.getBoundingClientRect() ?? null;
-    }
   }
 
   return { state, draw, resize };
