@@ -16,8 +16,8 @@ const BACK = 1.2;
 const HOLD = 0.15;
 // Le portrait va se ranger à la place de la photo de profil.
 const LAND = 1.1;
-// La page commence à apparaître à cette part du rangement (0 à 1).
-const REVEAL_AT = 0.74;
+// La page commence à apparaître à cette part du rangement (0 à 1), quand la photo ne bouge plus.
+const REVEAL_AT = 0.86;
 // Les lettres deviennent la vraie photo pendant cette première part du rangement, tant qu'elle est grande.
 const PHOTO_FADE = 0.5;
 // Petit clic quand la photo se pose (0 à 1).
