@@ -15,11 +15,13 @@ const BACK = 1.2;
 // Petite pause sur le portrait net.
 const HOLD = 0.15;
 // Le portrait va se ranger à la place de la photo de profil.
-const LAND = 0.95;
+const LAND = 1.1;
 // La page commence à apparaître à cette part du rangement (0 à 1).
 const REVEAL_AT = 0.74;
-// La vraie photo prend le relais à cette part : le portrait doit déjà être à sa place, sinon on voit double.
-const PHOTO_AT = 0.86;
+// Les lettres deviennent la vraie photo pendant cette première part du rangement, tant qu'elle est grande.
+const PHOTO_FADE = 0.5;
+// Petit clic quand la photo se pose (0 à 1).
+const SOUND_AT = 0.86;
 
 // Sons : écart entre deux frappes pendant la phrase, volume, puis nombre de frappes pendant le recul.
 const TYPE_GAP = 0.055;
@@ -59,7 +61,6 @@ export function playEntry(
   const back = end + READ;
   const land = back + BACK + HOLD;
   const reveal = land + LAND * REVEAL_AT;
-  const box = () => avatar?.getBoundingClientRect() ?? { left: state.cx, top: state.cy, width: 0, height: 0 };
 
   const tl = gsap.timeline({ onUpdate: draw, onComplete });
   sound.play("entree");
@@ -93,21 +94,13 @@ export function playEntry(
 
   // 4. Il se range à la place de la photo de profil, et la page apparaît autour.
   tl.call(() => window.scrollTo(0, 0), undefined, land)
-    .to(
-      state,
-      {
-        size: () => box().width,
-        cx: () => box().left + box().width / 2,
-        cy: () => box().top + box().height / 2,
-        duration: LAND,
-        ease: "power3.inOut",
-      },
-      land,
-    )
+    .to(state, { land: 1, duration: LAND, ease: "power3.inOut" }, land)
+    .to(state, { photo: 1, duration: LAND * PHOTO_FADE, ease: "sine.inOut" }, land)
     .call(onReveal, undefined, reveal)
-    .call(() => sound.play("range", { volume: 0.7 }), undefined, land + LAND * PHOTO_AT)
-    .to(canvas, { opacity: 0, duration: 0.3 }, land + LAND);
-  if (avatar) tl.to(avatar, { opacity: 1, duration: 0.2 }, land + LAND * PHOTO_AT);
+    .call(() => sound.play("range", { volume: 0.7 }), undefined, land + LAND * SOUND_AT);
+  // À l'arrivée, la photo de la page est exactement sous celle du canvas : l'échange ne se voit pas.
+  if (avatar) tl.set(avatar, { opacity: 1 }, land + LAND);
+  tl.to(canvas, { opacity: 0, duration: 0.15 }, land + LAND + 0.05);
   if (guides.length) tl.to(guides, { opacity: 1, duration: 0.6 }, reveal);
   return tl;
 }

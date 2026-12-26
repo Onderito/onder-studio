@@ -21,6 +21,8 @@ const BLUR_Y = 11;
 const HOLE_MARGIN = 14;
 // Pendant le zoom, les lettres viennent d'images préparées à l'avance, en plusieurs tailles : écart entre deux tailles.
 const SPRITE_STEP = 1.2;
+// Arrondi de la photo de profil une fois rangée, en px (le même que sur la page).
+const PHOTO_RADIUS = 8;
 // ────────────────────────────────────────────────────────────────────
 
 /** Tout ce que GSAP anime. */
@@ -33,7 +35,11 @@ export type AsciiState = {
   hole: number;
   /** 1 = les lettres du fond s'effacent derrière la phrase. */
   dim: number;
-  /** Côté et centre du portrait, en px. */
+  /** Rangement : 0 = au centre, 1 = à la place de la photo de profil. */
+  land: number;
+  /** 0 = lettres, 1 = vraie photo. */
+  photo: number;
+  /** Côté et centre du portrait au repos, en px. */
   size: number;
   cx: number;
   cy: number;
@@ -79,12 +85,12 @@ function makeSprites(ch: number, colors: string[]): Sprites {
 
 /**
  * Le portrait en lettres, dessiné dans un canvas. `draw` lit `state` : on anime state, puis on redessine.
- * `buttons` et `logo` : les éléments que les lettres contournent.
+ * `buttons` et `logo` : les éléments que les lettres contournent. `avatar` : la photo de profil qu'elles deviennent.
  */
 export function createAsciiPortrait(
   canvas: HTMLCanvasElement,
   phrase: EntryPhrase,
-  { buttons, logo }: { buttons: HTMLElement; logo: () => HTMLElement | null },
+  { buttons, logo, avatar }: { buttons: HTMLElement; logo: () => HTMLElement | null; avatar: () => HTMLElement | null },
 ) {
   const ctx = canvas.getContext("2d");
   const colors = getComputedStyle(document.documentElement);
@@ -100,14 +106,17 @@ export function createAsciiPortrait(
   let owner = new Map<number, number>();
   // Lettres préparées, de la plus petite taille à la plus grande.
   let sprites: Sprites[] = [];
-  // Portrait net, figé en image, puis réduit de moitié plusieurs fois : c'est lui qui se range.
+  // Images du rangement : le portrait net figé, et la vraie photo.
   let still: HTMLCanvasElement[] = [];
+  let photo: HTMLCanvasElement[] = [];
 
   const state: AsciiState = {
     zoom: 0,
     sharp: 0,
     hole: 1,
     dim: 0,
+    land: 0,
+    photo: 0,
     size: 0,
     cx: 0,
     cy: 0,
@@ -150,34 +159,86 @@ export function createAsciiPortrait(
     sprites = Array.from({ length: levels + 1 }, (_, i) => makeSprites(rest * zoomMax ** (i / levels), [ink, blue]));
   }
 
-  /** Fige le portrait net affiché au centre (fait pendant la petite pause, avant qu'il se range). */
-  function freeze() {
-    const side = state.size * dpr;
-    const first = newCanvas(side, side);
-    first
-      .getContext("2d")
-      ?.drawImage(canvas, (state.cx - state.size / 2) * dpr, (state.cy - state.size / 2) * dpr, side, side, 0, 0, first.width, first.height);
-    still = [first];
-    while (still[still.length - 1].width > 100) {
-      const from = still[still.length - 1];
+  /** Une image et ses réductions de moitié en moitié : elle reste nette et stable en rétrécissant. */
+  function shrinkable(first: HTMLCanvasElement) {
+    const sizes = [first];
+    while (sizes[sizes.length - 1].width > 100) {
+      const from = sizes[sizes.length - 1];
       const half = newCanvas(from.width / 2, from.height / 2);
       half.getContext("2d")?.drawImage(from, 0, 0, half.width, half.height);
-      still.push(half);
+      sizes.push(half);
     }
+    return sizes;
+  }
+
+  /** Prépare les deux images du rangement (pendant la petite pause) : le portrait net, et la vraie photo. */
+  function freeze() {
+    const side = state.size * dpr;
+    const letters = newCanvas(side, side);
+    letters
+      .getContext("2d")
+      ?.drawImage(canvas, (state.cx - state.size / 2) * dpr, (state.cy - state.size / 2) * dpr, side, side, 0, 0, letters.width, letters.height);
+    still = shrinkable(letters);
+
+    // La photo de la page elle-même, avec son cadrage, son fond blanc et ses deux carrés bleus.
+    const box = avatar();
+    const img = box?.querySelector("img");
+    if (!box || !img?.complete || !img.naturalWidth) return;
+    const b = box.getBoundingClientRect();
+    const i = img.getBoundingClientRect();
+    const image = newCanvas(side, side);
+    const c = image.getContext("2d");
+    if (!c) return;
+    c.imageSmoothingQuality = "high";
+    c.scale(image.width / b.width, image.height / b.height);
+    c.fillStyle = "#fff";
+    c.fillRect(0, 0, b.width, b.height);
+    c.drawImage(img, i.left - b.left, i.top - b.top, i.width, i.height);
+    c.fillStyle = blue;
+    box.querySelectorAll(":scope > span").forEach((mark) => {
+      const m = mark.getBoundingClientRect();
+      c.fillRect(m.left - b.left, m.top - b.top, m.width, m.height);
+    });
+    photo = shrinkable(image);
+  }
+
+  /** Le rangement : une seule image qui rétrécit et glisse, les lettres devenant la photo en chemin. */
+  function drawLanding(context: CanvasRenderingContext2D) {
+    const target = avatar()?.getBoundingClientRect();
+    const t = target ? state.land : 0;
+    const end = target ?? { left: 0, top: 0, width: state.size, height: state.size };
+    // Taille divisée régulièrement (et non soustraite) : à l'œil, la vitesse du rétrécissement est constante.
+    const width = state.size * (end.width / state.size) ** t;
+    const height = width * (1 + (end.height / end.width - 1) * t);
+    // La position suit la taille : tout converge vers le même point, comme un seul zoom.
+    const way = t === 0 ? 0 : (state.size - width) / (state.size - end.width);
+    const x = state.cx - state.size / 2 + (end.left - state.cx + state.size / 2) * way;
+    const y = state.cy - state.size / 2 + (end.top - state.cy + state.size / 2) * way;
+    const put = (images: HTMLCanvasElement[], alpha: number) => {
+      const image = images.findLast((s) => s.width >= width * dpr) ?? images[0];
+      if (!image || alpha <= 0) return;
+      context.globalAlpha = alpha;
+      context.drawImage(image, x, y, width, height);
+    };
+    context.imageSmoothingQuality = "high";
+    context.save();
+    context.beginPath();
+    context.roundRect(x, y, width, height, (width / end.width) * PHOTO_RADIUS);
+    context.clip();
+    put(photo, state.photo);
+    context.restore();
+    put(still, photo.length ? 1 - state.photo : 1);
+    context.globalAlpha = 1;
+    const box = logo()?.getBoundingClientRect();
+    if (box) context.clearRect(box.left - 6, box.top - 6, box.width + 12, box.height + 12);
   }
 
   function draw() {
     if (!ctx) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
-    // Le portrait se range : une seule image à réduire, au lieu de milliers de lettres.
     if (still.length) {
-      const { size, cx, cy } = state;
-      const image = still.findLast((s) => s.width >= size * dpr) ?? still[0];
-      ctx.imageSmoothingQuality = "high";
-      ctx.drawImage(image, cx - size / 2, cy - size / 2, size, size);
-      const box = logo()?.getBoundingClientRect();
-      if (box) ctx.clearRect(box.left - 6, box.top - 6, box.width + 12, box.height + 12);
+      drawLanding(ctx);
       return;
     }
     const size = state.size * zoomMax ** state.zoom;

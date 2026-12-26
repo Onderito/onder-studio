@@ -78,6 +78,7 @@ export default function Loader() {
       const portrait = createAsciiPortrait(cv, phrase, {
         buttons: box,
         logo: () => document.querySelector<HTMLElement>("[data-logo]"),
+        avatar: () => page().avatar,
       });
       const sound = createEntrySound();
       let tl: gsap.core.Timeline | null = null;
