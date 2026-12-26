@@ -10,35 +10,22 @@ const DIVE = 0.9;
 const WORD = 0.45;
 // Temps de lecture, une fois la phrase complète.
 const READ = 0.7;
-// Recul : le portrait se referme et devient net.
-const BACK = 1.05;
-// Puis il va se ranger à la place de la photo de profil, dans le même élan. Il accélère et s'arrête net :
+// On reste sur place : à chaque frappe, des lettres partent et le visage apparaît.
+const FACE = 0.6;
+// Puis l'image va se ranger à la place de la photo de profil. Elle accélère et s'arrête net :
 // une fin en douceur se voit comme une photo qui corrige sa taille, surtout sur mobile.
-const LAND = 0.4;
-// Vitesse gardée au passage sur le portrait net : 0 = il s'arrête, plus haut = il file.
-const THROUGH = 1.7;
+const LAND = 0.55;
 // Les lettres deviennent la vraie photo pendant cette première part du rangement, tant qu'elle est grande.
-const PHOTO_FADE = 0.5;
+const PHOTO_FADE = 0.6;
 
-// Sons : écart entre deux frappes, et volume. Les mêmes frappes accompagnent la phrase, puis le recul à l'envers.
+// Sons : écart entre deux frappes, et volume. Les mêmes frappes accompagnent la phrase, puis son départ, à l'envers.
 const TYPE_GAP = 0.055;
 const TYPE_VOLUME = 0.3;
+// Les dernières frappes accompagnent l'image, et s'arrêtent un peu avant le clic de la fin.
+const TYPE_STOP = 0.12;
 // ────────────────────────────────────────────────────────────────────
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-
-/*
- * Les deux courbes du recul, faites pour s'enchaîner sans à-coup. À l'œil, la vitesse d'un zoom se compte
- * en rapport de taille : `path` est ce chemin (logarithme), `time` sa durée, `speed` la vitesse au relais.
- */
-/** Part à l'arrêt, arrive au relais à la vitesse `speed`. */
-const arriveAt = (speed: number, path: number, time: number) => (u: number) =>
-  3 * u ** 2 - 2 * u ** 3 + ((time * speed) / path) * (u ** 3 - u ** 2);
-/** Repart du relais à la vitesse `speed`, puis accélère jusqu'au bout. */
-const leaveAt = (speed: number, path: number, time: number) => (u: number) => {
-  const k = (speed * time) / path;
-  return k * u + (1 - k) * u ** 2;
-};
 
 /** Joue l'entrée, du clic jusqu'à la page. `avatar` : la photo de profil où le portrait se range. */
 export function playEntry(
@@ -67,15 +54,18 @@ export function playEntry(
 ) {
   const start = phrase[0].at;
   const end = phrase[phrase.length - 1].at + WORD;
-  const back = end + READ;
-  const land = back + BACK;
+  const leave = end + READ;
+  const land = leave + FACE;
   const placed = land + LAND;
 
   const tl = gsap.timeline({ onUpdate: draw, onComplete });
   sound.play("entree");
 
-  /** Des frappes régulières entre deux moments. `reverse` : dans l'autre sens, elles finissent en douceur. */
-  const type = (from: number, to: number, reverse = false) => {
+  /**
+   * Des frappes régulières entre deux moments. `reverse` : dans l'autre sens, elles finissent en douceur.
+   * `onStroke` : ce qui se passe à l'écran à chaque frappe.
+   */
+  const type = (from: number, to: number, reverse = false, onStroke?: (at: number) => void) => {
     const strokes = Math.round((to - from) / TYPE_GAP);
     for (let i = 0; i <= strokes; i++) {
       const n = reverse ? strokes - i : i;
@@ -83,7 +73,9 @@ export function playEntry(
       const jitter = i && i < strokes ? (hash(n + 70) - 0.5) * 0.018 : 0;
       const volume = TYPE_VOLUME * Math.min(1, u * 5 + 0.4) * (1 - u * 0.35) * (0.8 + hash(n + 9) * 0.4);
       const options = { volume, rate: 0.95 + hash(n + 3) * 0.2 };
-      tl.call(() => sound.play("frappe", options), undefined, lerp(from, to, i / strokes) + jitter);
+      const at = lerp(from, to, i / strokes) + jitter;
+      tl.call(() => sound.play("frappe", options), undefined, at);
+      onStroke?.(at);
     }
   };
 
@@ -97,19 +89,18 @@ export function playEntry(
   phrase.forEach(({ at }, i) => tl.to(state.words[i], { p: 1, duration: WORD, ease: "none" }, at));
   type(start, end);
 
-  // 3. On recule, le portrait devient net, avec les frappes de la phrase à l'envers.
-  const zoomPath = Math.log(state.zoomMax);
-  const landPath = Math.log(state.size / (avatar?.offsetWidth || 50));
-  // Bornée : au-delà, le zoom repartirait en arrière avant de reculer.
-  const speed = Math.min(THROUGH, (2.2 * zoomPath) / BACK, (0.95 * landPath) / LAND);
-  tl.to(state, { zoom: 0, duration: BACK, ease: arriveAt(speed, zoomPath, BACK) }, back)
-    .to(state, { dim: 0, duration: BACK * 0.7 }, back + 0.1)
-    .to(state, { sharp: 1, duration: BACK * 0.6, ease: "power1.in" }, back + BACK * 0.38);
-  type(back, land - TYPE_GAP, true);
+  // 3. On ne bouge pas : à chaque frappe, un paquet de lettres part et laisse le visage, de plus en plus vite.
+  // Tout est en place juste avant que l'image parte : sinon les dernières lettres sauteraient d'un coup.
+  const ready = land - 0.02;
+  type(leave, placed - TYPE_STOP, true, (at) => {
+    if (at < ready) tl.set(state, { sharp: (Math.max(0, at - leave) / FACE) ** 1.5 }, Math.max(leave, at));
+  });
+  tl.to(state, { dim: 0, duration: FACE }, leave)
+    .set(state, { sharp: 1 }, ready);
 
   // 4. Il se range à la place de la photo de profil, et la page apparaît autour.
   tl.call(() => window.scrollTo(0, 0), undefined, land)
-    .to(state, { land: 1, duration: LAND, ease: leaveAt(speed, landPath, LAND) }, land)
+    .to(state, { land: 1, duration: LAND, ease: "power1.in" }, land)
     .to(state, { photo: 1, duration: LAND * PHOTO_FADE, ease: "sine.inOut" }, land)
     // Posée : le clic, puis la page apparaît autour. La photo ne bouge plus.
     .call(() => sound.play("range", { volume: 0.7 }), undefined, placed)

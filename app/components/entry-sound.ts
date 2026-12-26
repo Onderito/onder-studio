@@ -4,7 +4,7 @@
  */
 const FILES = {
   entree: ["entree"], // le clic sur « Entrer avec le son »
-  frappe: ["frappe"], // une lettre de la phrase, puis les quelques touches du recul
+  frappe: ["frappe"], // une lettre de la phrase, puis son départ
   range: ["range"], // la photo se range
 };
 type Name = keyof typeof FILES;

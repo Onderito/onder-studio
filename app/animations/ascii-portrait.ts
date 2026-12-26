@@ -32,7 +32,7 @@ export type AsciiState = {
   hole: number;
   /** 1 = les lettres du fond s'effacent derrière la phrase. */
   dim: number;
-  /** Rangement : 0 = au centre, 1 = à la place de la photo de profil. */
+  /** Rangement : 0 = en grand au centre, 1 = à la place de la photo de profil. */
   land: number;
   /** 0 = lettres, 1 = vraie photo. */
   photo: number;
@@ -136,13 +136,14 @@ export function createAsciiPortrait(
     // Taille entière : l'image du rangement tombe pile sur les mêmes pixels que les lettres.
     Object.assign(state, { size: Math.round(Math.min(h * SIZE_H, w * SIZE_W)), cx: w / 2, cy: h / 2 });
     hole = { x: buttons.offsetWidth / 2 + HOLE_MARGIN, y: buttons.offsetHeight / 2 + HOLE_MARGIN };
-    const zoomMax = w < 700 ? ZOOM_MOBILE : ZOOM;
+    // Entière aussi une fois zoomée : c'est de là que l'image part se ranger.
+    const zoomMax = Math.round(state.size * (w < 700 ? ZOOM_MOBILE : ZOOM)) / state.size;
     state.zoomMax = zoomMax;
 
     // Chaque morceau de phrase est rangé dans la grille de lettres, sans sortir ni du portrait ni de l'écran.
-    const zoomed = state.size * zoomMax;
-    const cw = (state.size * zoomMax) / COLS;
-    const ch = (state.size * zoomMax) / ROWS;
+    const zoomed = zoomedSize();
+    const cw = zoomed / COLS;
+    const ch = zoomed / ROWS;
     const left = COLS / 2 - w / 2 / cw;
     owner = new Map();
     places = phrase.map(({ text, desktop, mobile }, n) => {
@@ -163,6 +164,9 @@ export function createAsciiPortrait(
     still = drawStill();
   }
 
+  /** Côté du portrait une fois zoomé, en px. */
+  const zoomedSize = () => state.size * state.zoomMax;
+
   /** Une image et ses réductions de moitié en moitié : elle reste nette et stable en rétrécissant. */
   function shrinkable(first: HTMLCanvasElement) {
     const sizes = [first];
@@ -180,12 +184,12 @@ export function createAsciiPortrait(
    * et Safari étire alors la partie visible, le visage grossit d'un coup.
    */
   function drawStill() {
-    const image = newCanvas(state.size * dpr, state.size * dpr);
+    const image = newCanvas(zoomedSize() * dpr, zoomedSize() * dpr);
     const c = image.getContext("2d");
     if (!c) return [];
-    // Avec les lettres préparées, comme à la fin du recul : redessinées autrement, elles changeraient de
+    // Avec les lettres préparées, comme juste avant : redessinées autrement, elles changeraient de
     // place et de noirceur d'une image à l'autre, et on verrait un sursaut.
-    const { cell, image: letters } = sprites[0];
+    const { cell, image: letters } = sprites[sprites.length - 1];
     const cw = image.width / COLS;
     const ch = image.height / ROWS;
     for (let row = 0; row < ROWS; row++) {
@@ -203,19 +207,20 @@ export function createAsciiPortrait(
    * lettres, posées exactement dessus, s'effacent en chemin. Une seule photo, donc aucun relais à l'arrivée.
    */
   function drawLanding(context: CanvasRenderingContext2D) {
+    const size = zoomedSize();
     const t = place ? state.land : 0;
-    const end = place ?? { left: 0, top: 0, width: state.size, height: state.size };
+    const end = place ?? { left: 0, top: 0, width: size, height: size };
     // Taille divisée régulièrement (et non soustraite) : à l'œil, la vitesse du rétrécissement est constante.
     // Largeur et hauteur à part : la photo n'est pas tout à fait carrée, le portrait si. Avec une seule
     // échelle, le visage s'écraserait d'un coup au départ.
-    const scaleX = (state.size / end.width) ** (1 - t);
-    const scaleY = (state.size / end.height) ** (1 - t);
+    const scaleX = (size / end.width) ** (1 - t);
+    const scaleY = (size / end.height) ** (1 - t);
     const width = end.width * scaleX;
     const height = end.height * scaleY;
     // La position suit la taille : tout converge vers le même point, comme un seul zoom.
-    const way = t === 0 ? 0 : (state.size - width) / (state.size - end.width);
-    const x = state.cx - state.size / 2 + (end.left - state.cx + state.size / 2) * way;
-    const y = state.cy - state.size / 2 + (end.top - state.cy + state.size / 2) * way;
+    const way = t === 0 ? 0 : (size - width) / (size - end.width);
+    const x = state.cx - size / 2 + (end.left - state.cx + size / 2) * way;
+    const y = state.cy - size / 2 + (end.top - state.cy + size / 2) * way;
 
     const photo = avatar();
     if (photo && place) {
