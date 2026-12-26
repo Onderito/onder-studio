@@ -104,7 +104,8 @@ export function createAsciiPortrait(
   let owner = new Map<number, number>();
   // Lettres préparées, de la plus petite taille à la plus grande.
   let sprites: Sprites[] = [];
-  // Le portrait net, figé en image pour le rangement.
+  let landing = false;
+  // Le portrait net, en une image, pour le rangement.
   let still: HTMLCanvasElement[] = [];
   // Place de la photo de profil dans la page, une fois rangée.
   let place: DOMRect | null = null;
@@ -156,6 +157,7 @@ export function createAsciiPortrait(
     const rest = (state.size / ROWS) * dpr;
     const levels = Math.ceil(Math.log(zoomMax) / Math.log(SPRITE_STEP));
     sprites = Array.from({ length: levels + 1 }, (_, i) => makeSprites(rest * zoomMax ** (i / levels), [ink, blue]));
+    still = drawStill();
   }
 
   /** Une image et ses réductions de moitié en moitié : elle reste nette et stable en rétrécissant. */
@@ -170,15 +172,28 @@ export function createAsciiPortrait(
     return sizes;
   }
 
-  /** Fige le portrait net en image (pendant la petite pause), avant qu'il se range. */
-  function freeze() {
-    const side = state.size * dpr;
-    const letters = newCanvas(side, side);
-    letters
-      .getContext("2d")
-      ?.drawImage(canvas, (state.cx - state.size / 2) * dpr, (state.cy - state.size / 2) * dpr, side, side, 0, 0, letters.width, letters.height);
-    still = shrinkable(letters);
-    place = avatar()?.getBoundingClientRect() ?? null;
+  /**
+   * Le portrait net, entier, dessiné à part. Surtout pas copié depuis l'écran : sur mobile il en dépasse,
+   * et Safari étire alors la partie visible, le visage grossit d'un coup.
+   */
+  function drawStill() {
+    const image = newCanvas(state.size * dpr, state.size * dpr);
+    const c = image.getContext("2d");
+    if (!c) return [];
+    c.scale(image.width / state.size, image.height / state.size);
+    const cw = state.size / COLS;
+    const ch = state.size / ROWS;
+    c.font = `500 ${ch * 0.98}px ${FONT}`;
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.fillStyle = ink;
+    for (let row = 0; row < ROWS; row++) {
+      for (let col = 0; col < COLS; col++) {
+        const level = density(col, row);
+        if (level) c.fillText(RAMP[level], (col + 0.5) * cw, (row + 0.5) * ch);
+      }
+    }
+    return shrinkable(image);
   }
 
   /**
@@ -200,6 +215,9 @@ export function createAsciiPortrait(
     const photo = avatar();
     if (photo && place) {
       photo.style.transformOrigin = "0 0";
+      // Contour invisible : sans cette marge, Safari n'efface pas le bord de la photo quand elle rétrécit et
+      // laisse des traits derrière elle. (will-change les évite aussi, mais rend la photo floue en grand.)
+      photo.style.outline = "2px solid rgba(255,255,255,0.01)";
       photo.style.transform = t === 1 ? "none" : `translate(${x - place.left}px, ${y - place.top}px) scale(${scale})`;
       photo.style.opacity = String(state.photo);
     }
@@ -220,7 +238,7 @@ export function createAsciiPortrait(
     if (!ctx) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
-    if (still.length) {
+    if (landing) {
       drawLanding(ctx);
       return;
     }
@@ -311,7 +329,11 @@ export function createAsciiPortrait(
       }
     }
     ctx.globalAlpha = 1;
-    if (state.sharp >= 1 && state.zoom <= 0) freeze();
+    // Portrait net et entier : à la prochaine image, le rangement prend la suite.
+    if (state.sharp >= 1 && state.zoom <= 0) {
+      landing = true;
+      place = avatar()?.getBoundingClientRect() ?? null;
+    }
   }
 
   return { state, draw, resize };

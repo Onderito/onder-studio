@@ -97,7 +97,7 @@ export default function Loader() {
         sound.stop();
         html.style.overflow = "";
         const { avatar, guides } = page();
-        gsap.set([avatar, ...guides].filter(Boolean), { clearProps: "opacity,transform,transformOrigin" });
+        gsap.set([avatar, ...guides].filter(Boolean), { clearProps: "opacity,transform,transformOrigin,outline" });
         setDone(true);
       };
 
