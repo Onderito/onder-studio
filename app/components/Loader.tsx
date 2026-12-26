@@ -1,88 +1,157 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { prefersReducedMotion, useGSAP } from "../animations/gsap";
-import { playLoader } from "../animations/loader";
+import { createAsciiPortrait } from "../animations/ascii-portrait";
+import { gsap, prefersReducedMotion, useGSAP } from "../animations/gsap";
+import { playEntry, skipEntry } from "../animations/loader";
 import { triggerReveal } from "../animations/reveal-signal";
-import { STUDIO_STROKES } from "./studio-path";
-
-/*
- * Toutes les cotes viennent de la maquette Figma (Loader, 1728 × 1117),
- * exprimées en em sur une base de 150px (taille de « Önder ») pour que
- * l'ensemble se réduise proportionnellement sur petit écran.
- */
-const BASE = 150;
-const em = (px: number) => `${px / BASE}em`;
+import { entryPhrase } from "../content/entry";
+import { createEntrySound } from "./entry-sound";
+import { useLang, useT } from "./LangProvider";
+import { setSoundOn } from "./sound";
 
 const SEEN_KEY = "onder-loader-seen";
+/** Présent sur <html> quand il n'y a pas (ou plus) d'entrée à jouer. */
+const SEEN_ATTR = "data-loader-seen";
 
-function hasSeenLoader() {
-  try {
-    return sessionStorage.getItem(SEEN_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
+/**
+ * Script inline à placer dans <head> : s'exécute avant le premier affichage et marque
+ * <html data-loader-seen> si l'entrée a déjà été vue dans la session, ou si on arrive sur une
+ * autre page que l'accueil (lien direct vers les voyages, une exploration…).
+ */
+export const LOADER_SEEN_SCRIPT = `try{if(!/^\\/(en\\/?)?$/.test(location.pathname)||sessionStorage.getItem("${SEEN_KEY}")==="1")document.documentElement.setAttribute("${SEEN_ATTR}","")}catch(e){}`;
 
-function markLoaderSeen() {
+function markSeen() {
+  document.documentElement.setAttribute(SEEN_ATTR, "");
   try {
     sessionStorage.setItem(SEEN_KEY, "1");
   } catch {
-    // Stockage indisponible (navigation privée stricte) : le loader rejouera, sans gravité.
+    // Stockage indisponible (navigation privée stricte) : l'entrée rejouera, sans gravité.
   }
 }
 
+/** Avant le clic, les lettres bougent à peine : inutile de redessiner à chaque image (secondes). */
+const IDLE_FRAME = 0.1;
+/** Temps pendant lequel un double clic sur « Entrer » ne passe pas l'animation (ms). */
+const SKIP_AFTER = 500;
+
 /**
- * Script inline à placer dans <head> : s'exécute avant le premier affichage et
- * marque <html data-loader-seen> si le loader a déjà été vu dans la session,
- * pour éviter un flash du panneau bleu rendu côté serveur.
+ * Entrée du site : le portrait d'Önder en lettres, brouillé, avec deux boutons au centre. Au clic,
+ * on plonge dans les lettres, une phrase s'écrit, puis le portrait devient net et se range à la
+ * place de la photo de profil. Réglages dans animations/loader.ts, phrase dans content/entry.ts.
  */
-export const LOADER_SEEN_SCRIPT = `try{if(sessionStorage.getItem("${SEEN_KEY}")==="1")document.documentElement.setAttribute("data-loader-seen","")}catch(e){}`;
-
-/** Bords de la colonne de la page, si ses lignes guides sont affichées (pas sur mobile). */
-function guidedColumn() {
-  const guides = Array.from(document.querySelectorAll("[data-guide]"));
-  const visible = guides.some((g) => getComputedStyle(g).display !== "none");
-  return (visible && document.querySelector("main")?.getBoundingClientRect()) || null;
-}
-
-/** Écran d'arrivée « Önder Studio. » (réglages et déroulé dans animations/loader.ts). */
 export default function Loader() {
   const root = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const buttons = useRef<HTMLDivElement>(null);
+  const enter = useRef<(withSound: boolean) => void>(() => {});
+  const skip = useRef<() => void>(() => {});
   const [done, setDone] = useState(false);
+  const lang = useLang();
+  const t = useT();
 
   useGSAP(
-    () => {
+    (_, contextSafe) => {
       const el = root.current;
-      if (!el) return;
+      const cv = canvas.current;
+      const box = buttons.current;
+      if (!el || !cv || !box || !contextSafe) return;
 
-      // Une seule fois par session (onglet) : si déjà vu, LOADER_SEEN_SCRIPT a masqué
-      // le loader en CSS avant le premier affichage, il n'y a rien à animer.
-      if (hasSeenLoader()) {
+      const html = document.documentElement;
+      if (html.hasAttribute(SEEN_ATTR)) {
         triggerReveal();
         return;
       }
-
-      const html = document.documentElement;
-      // Marqué vu à la fin (et non au début) : en dev, le Strict Mode lance l'effet deux fois.
-      const finish = () => {
-        triggerReveal(); // sécurité : déjà déclenché pendant la sortie en temps normal
-        markLoaderSeen();
-        html.style.overflow = "";
-        setDone(true);
-      };
       if (prefersReducedMotion()) {
-        finish();
+        markSeen();
+        triggerReveal();
+        setDone(true);
         return;
       }
 
+      // Cherchés au moment de s'en servir : la page peut arriver après l'entrée (connexion lente).
+      const page = () => ({
+        avatar: document.querySelector<HTMLElement>("[data-entry-avatar]"),
+        guides: gsap.utils.toArray<HTMLElement>("[data-guide]"),
+      });
+      const phrase = entryPhrase(lang);
+      const portrait = createAsciiPortrait(cv, phrase, {
+        buttons: box,
+        logo: () => document.querySelector<HTMLElement>("[data-logo]"),
+      });
+      const sound = createEntrySound();
+      let tl: gsap.core.Timeline | null = null;
+      let enteredAt = 0;
+      let leaving = false;
+
+      // La page est derrière : pas de scroll tant qu'on n'est pas entré (pour le clavier, voir PageReveal).
       html.style.overflow = "hidden";
-      // Le loader révèle toujours le haut de la page, même après un rechargement.
+      // L'entrée révèle toujours le haut de la page, même après un rechargement.
       history.scrollRestoration = "manual";
       window.scrollTo(0, 0);
 
-      playLoader(el, { column: guidedColumn(), onReveal: triggerReveal, onComplete: finish });
+      const finish = () => {
+        triggerReveal(); // sécurité : déjà déclenché pendant l'animation en temps normal
+        markSeen();
+        sound.stop();
+        html.style.overflow = "";
+        const { avatar, guides } = page();
+        gsap.set([avatar, ...guides].filter(Boolean), { clearProps: "opacity" });
+        setDone(true);
+      };
+
+      // Au repos : les lettres respirent.
+      let last = -1;
+      const idle = (time: number) => {
+        if (time - last < IDLE_FRAME) return;
+        last = time;
+        portrait.draw();
+      };
+      const onResize = () => {
+        portrait.resize(!tl);
+        portrait.draw();
+      };
+      portrait.resize(true);
+      portrait.draw();
+      gsap.ticker.add(idle);
+      window.addEventListener("resize", onResize);
+      gsap.to(el, { opacity: 1, duration: 0.6, ease: "power1.out" });
+
+      enter.current = contextSafe((withSound: boolean) => {
+        if (tl) return;
+        gsap.ticker.remove(idle);
+        enteredAt = performance.now();
+        setSoundOn(withSound); // vaut aussi pour le reste du site (voyages, clics)
+        if (withSound) sound.start();
+        tl = playEntry(portrait.state, phrase, {
+          canvas: cv,
+          buttons: box,
+          ...page(),
+          sound,
+          draw: portrait.draw,
+          onReveal: triggerReveal,
+          onComplete: finish,
+        });
+      });
+
+      skip.current = contextSafe(() => {
+        if (!tl || leaving || performance.now() - enteredAt < SKIP_AFTER) return;
+        leaving = true;
+        tl.kill();
+        sound.stop();
+        triggerReveal();
+        skipEntry({ canvas: cv, ...page() }, finish);
+      });
+      const onKey = (e: KeyboardEvent) => {
+        if (e.key === "Escape") skip.current();
+      };
+      window.addEventListener("keydown", onKey);
+
       return () => {
+        gsap.ticker.remove(idle);
+        window.removeEventListener("resize", onResize);
+        window.removeEventListener("keydown", onKey);
+        sound.stop();
         html.style.overflow = "";
       };
     },
@@ -91,89 +160,24 @@ export default function Loader() {
 
   if (done) return null;
 
+  const button =
+    "cursor-pointer px-3 py-[10px] transition-opacity duration-300 ease-[var(--ease-power2-out)] hover:opacity-60";
+
   return (
     <div
       ref={root}
       data-loader
-      aria-hidden
-      className="fixed inset-0 z-50 flex items-center justify-center bg-accent text-background"
+      className="fixed inset-0 z-50 opacity-0"
+      onPointerDown={() => skip.current()}
     >
-      <div
-        data-content
-        className="relative"
-        // Cadre ajusté à l'encre des lettres (du bord gauche du Ö au point de « Studio. »,
-        // du haut de « Studio. » au bas de « Önder ») : centré par le flex, le logo l'est
-        // vraiment à l'écran. Le cadre de la maquette (509 × 203.4) laissait du vide à droite
-        // et en bas, ce qui décalait le logo de 35px vers la gauche et de 4px vers le haut.
-        style={{ fontSize: `min(${BASE}px, 22vw)`, width: em(426.2), height: em(156) }}
-      >
-        {/*
-          « Önder » : Helvetica Bold, dans un masque overflow: hidden ajusté aux lettres.
-          La ligne fait 225px (1.5em) mais les lettres n'en occupent que 137px
-          (du haut du tréma à la ligne de base) : le masque fait 152px, 8px de marge
-          au-dessus du tréma, et le texte est remonté de 23.6px à l'intérieur pour
-          garder exactement la même position que dans la maquette.
-        */}
-        <div
-          data-onder
-          className="absolute overflow-hidden font-bold leading-normal whitespace-nowrap"
-          // Caché avant l'hydratation ; GSAP gère ensuite l'opacité.
-          // paddingRight : sans lui, le masque rognait le bout du « r » (letter-spacing négatif).
-          style={{ left: em(-6.3), top: em(11.2), height: em(152), paddingRight: em(10), letterSpacing: em(-6), opacity: 0 }}
-          aria-label="Önder"
-        >
-          <div style={{ marginTop: em(-23.6) }}>
-            {Array.from("Önder").map((letter, i) => (
-              <span key={i} data-letter className="inline-block">
-                {letter}
-              </span>
-            ))}
-          </div>
-        </div>
-
-        {/* « Studio. » : Caveat Bold, révélé par le tracé au stylo */}
-        <div className="absolute" style={{ left: em(271.7), top: em(-18.5) }}>
-          <div>
-            <svg
-              viewBox="0 0 160 92"
-              width={160}
-              height={92}
-              style={{ width: em(160), height: em(92), display: "block", overflow: "visible" }}
-            >
-              <defs>
-                <mask id="studio-pen" maskUnits="userSpaceOnUse" x="-10" y="-10" width="180" height="112">
-                  {STUDIO_STROKES.map((d) => (
-                    <path
-                      key={d}
-                      data-pen
-                      d={d}
-                      fill="none"
-                      stroke="#fff"
-                      strokeWidth={10}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      visibility="hidden"
-                    />
-                  ))}
-                </mask>
-              </defs>
-              <text
-                x={0}
-                y={69}
-                mask="url(#studio-pen)"
-                fill="currentColor"
-                style={{
-                  fontFamily: "var(--font-caveat)",
-                  fontWeight: 700,
-                  fontSize: 72,
-                  letterSpacing: -2.88,
-                }}
-              >
-                Studio.
-              </text>
-            </svg>
-          </div>
-        </div>
+      <canvas ref={canvas} aria-hidden className="absolute inset-0 size-full" />
+      <div ref={buttons} className="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center whitespace-nowrap">
+        <button type="button" onClick={() => enter.current(true)} className={`${button} font-medium text-accent`}>
+          {t.enterSound}
+        </button>
+        <button type="button" onClick={() => enter.current(false)} className={`${button} text-muted`}>
+          {t.enterSilent}
+        </button>
       </div>
     </div>
   );

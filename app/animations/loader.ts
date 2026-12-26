@@ -1,111 +1,124 @@
+import type { EntryPhrase } from "../content/entry";
+import type { EntrySound } from "../components/entry-sound";
+import { hash, type AsciiState } from "./ascii-portrait";
 import { gsap } from "./gsap";
-import { writeStudio } from "./write-studio";
 
-// ─── Réglages de l'arrivée ──────────────────────────────────────────
-// Attente sur le bleu avant le départ, en secondes.
+// ─── Réglages de l'entrée (secondes, à partir du clic) ──────────────
+// Plongée dans le portrait.
+const DIVE = 0.7;
+// Temps pour écrire un morceau de la phrase (le moment où chacun commence est dans content/entry.ts).
+const WORD = 0.45;
+// Temps de lecture, une fois la phrase complète.
+const READ = 0.75;
+// Recul : le portrait se referme et devient net.
+const BACK = 1.2;
+// Petite pause sur le portrait net.
+const HOLD = 0.15;
+// Le portrait va se ranger à la place de la photo de profil.
+const LAND = 0.95;
+// La page commence à apparaître à cette part du rangement (0 à 1).
+const REVEAL_AT = 0.74;
+// La vraie photo prend le relais à cette part : le portrait doit déjà être à sa place, sinon on voit double.
+const PHOTO_AT = 0.86;
 
-// « Önder » : départ des lettres, en % de leur hauteur de ligne.
-// 100 = elles montent du bas, -100 = elles descendent du haut.
-const Y_PERCENT = 100;
-// Durée de montée d'une lettre. Plus court = plus nerveux, plus long = plus posé.
-const DURATION = 1.4;
-// Courbe de la montée. power4.out = part vite, puis se pose longuement.
-const EASE = "expo.out";
-// Écart entre deux lettres. 0 = le mot monte d'un bloc, 0.1 = lettre après lettre.
-const STAGGER = 0.04;
-
-// « Studio. » : moment où le stylo commence, et durée de l'écriture.
-const WRITE_AT = 0.75;
-const WRITE_DURATION = 0.8;
-
-// Temps de lecture du logo complet avant la sortie.
-const HOLD = 0.4;
-
-// Sortie : le bleu se resserre sur la colonne, puis s'ouvre au centre.
-const NARROW_DURATION = 0.8;
-const OPEN_DURATION = 0.9;
-const EXIT_EASE = "power3.inOut";
-// La page entre quand le bleu est déjà presque ouvert (secondes après le début de l'ouverture).
-const REVEAL_AT = 0.6;
+// Sons : écart entre deux frappes pendant la phrase, volume, puis nombre de frappes pendant le recul.
+const TYPE_GAP = 0.055;
+const TYPE_VOLUME = 0.3;
+const GRAIN = 64;
 // ────────────────────────────────────────────────────────────────────
 
-/** Joue le loader en entier. `column` : la colonne de la page, si ses lignes guides sont visibles. */
-export function playLoader(
-  el: HTMLElement,
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+
+/** Joue l'entrée, du clic jusqu'à la page. `avatar` : la photo de profil où le portrait se range. */
+export function playEntry(
+  state: AsciiState,
+  phrase: EntryPhrase,
   {
-    column,
+    canvas,
+    buttons,
+    avatar,
+    guides,
+    sound,
+    draw,
     onReveal,
     onComplete,
   }: {
-    column: { left: number; right: number } | null;
-    /** La page peut apparaître (pendant la sortie). */
+    canvas: HTMLElement;
+    buttons: HTMLElement;
+    avatar: HTMLElement | null;
+    guides: HTMLElement[];
+    sound: EntrySound;
+    draw: () => void;
+    /** La page peut apparaître. */
     onReveal: () => void;
     onComplete: () => void;
   },
 ) {
-  const letters = gsap.utils.toArray<HTMLElement>("[data-letter]", el);
-  const pens = gsap.utils.toArray<SVGPathElement>("[data-pen]", el);
-  const mask = el.querySelector("[data-onder]");
-  const content = el.querySelector("[data-content]");
+  const start = phrase[0].at;
+  const end = phrase[phrase.length - 1].at + WORD;
+  const back = end + READ;
+  const land = back + BACK + HOLD;
+  const reveal = land + LAND * REVEAL_AT;
+  const box = () => avatar?.getBoundingClientRect() ?? { left: state.cx, top: state.cy, width: 0, height: 0 };
 
-  const tl = gsap
-    .timeline({ onComplete })
-    // 1. « Önder » sort de son masque, lettre par lettre. Pas de fondu : le masque cache déjà les lettres.
-    .set(mask, { opacity: 1 })
-    .fromTo(
-      letters,
-      { yPercent: Y_PERCENT },
-      { yPercent: 0, duration: DURATION, ease: EASE, stagger: STAGGER },
-    )
-    // 2. « Studio. » s'écrit au stylo, qui démarre et finit en douceur.
-    .to(
-      writeStudio(pens),
-      { progress: 1, duration: WRITE_DURATION, ease: "power1.inOut" },
-      WRITE_AT,
-    )
-    // On remet la page en haut avant la sortie (le navigateur restaure le scroll après coup).
-    .call(() => window.scrollTo(0, 0), undefined, `+=${HOLD}`);
+  const tl = gsap.timeline({ onUpdate: draw, onComplete });
+  sound.play("entree");
 
-  // 3. Sortie. Mobile (pas de lignes guides) : simple fondu, textes immobiles.
-  if (!column) {
-    return tl
-      .to(el, { opacity: 0, duration: 0.5, ease: "power2.in" })
-      .call(onReveal, undefined, "<0.3");
+  // 1. Les boutons s'effacent, on plonge dans les lettres.
+  tl.to(buttons, { autoAlpha: 0, duration: 0.15 }, 0)
+    .to(state, { hole: 0, duration: 0.35 }, 0)
+    .to(state, { zoom: 1, duration: DIVE, ease: "power3.inOut" }, 0)
+    .to(state, { dim: 1, duration: 0.5 }, 0.1);
+
+  // 2. La phrase s'écrit, avec un seul bruit de frappe du premier au dernier mot.
+  phrase.forEach(({ at }, i) => tl.to(state.words[i], { p: 1, duration: WORD, ease: "none" }, at));
+  const strokes = Math.round((end - start) / TYPE_GAP);
+  for (let i = 0; i <= strokes; i++) {
+    const u = i / strokes;
+    const jitter = i && i < strokes ? (hash(i + 70) - 0.5) * 0.018 : 0;
+    const volume = TYPE_VOLUME * Math.min(1, u * 5 + 0.4) * (1 - u * 0.35) * (0.8 + hash(i + 9) * 0.4);
+    tl.call(() => sound.play("tic", { volume, rate: 0.95 + hash(i + 3) * 0.2 }), undefined, lerp(start, end, u) + jitter);
   }
 
-  // Grand écran : le fond bleu devient les deux lignes guides de la colonne. Il est découpé par
-  // un polygone : un rectangle extérieur (l → r) percé d'un trou intérieur (hl → hr). En fin de
-  // course, il ne reste que deux bandes de 1px, pile sur les lignes pointillées de la page.
-  const mid = (column.left + column.right) / 2;
-  const clip = { l: 0, r: window.innerWidth, hl: mid, hr: mid };
-  const applyClip = () => {
-    el.style.clipPath =
-      `polygon(evenodd, ${clip.l}px 0, ${clip.r}px 0, ${clip.r}px 100%, ${clip.l}px 100%, ${clip.l}px 0, ` +
-      `${clip.hl}px 0, ${clip.hl}px 100%, ${clip.hr}px 100%, ${clip.hr}px 0, ${clip.hl}px 0)`;
-  };
+  // 3. On recule, le portrait devient net. Les frappes se resserrent et s'adoucissent.
+  tl.to(state, { zoom: 0, duration: BACK, ease: "power3.inOut" }, back)
+    .to(state, { dim: 0, duration: BACK * 0.7 }, back + 0.1)
+    .to(state, { sharp: 1, duration: BACK * 0.6, ease: "power1.in" }, back + BACK * 0.38)
+    .call(() => sound.play("apparait", { volume: 0.8 }), undefined, back + BACK * 0.93);
+  for (let i = 0; i < GRAIN; i++) {
+    const u = i / (GRAIN - 1);
+    const options = { volume: lerp(0.5, 0.1, u), rate: 0.85 + hash(i) * 0.5, pan: (hash(i + 50) - 0.5) * 1.4 * u };
+    tl.call(() => sound.play("tic", options), undefined, back + 0.1 + BACK * 0.9 * u ** 0.55);
+  }
 
-  return (
-    tl
-      // a. Le bleu se resserre sur la largeur de la colonne.
-      .to(clip, {
-        l: column.left,
-        r: column.right,
-        duration: NARROW_DURATION,
-        ease: EXIT_EASE,
-        onUpdate: applyClip,
-      })
-      // b. Les textes s'effacent sur place pendant la fin du resserrement…
-      .to(content, { opacity: 0, duration: 0.4, ease: "power2.in" }, "-=0.35")
-      // …puis le bleu s'ouvre au centre (après le fondu, pour ne pas couper les textes).
-      .to(clip, {
-        hl: column.left + 1,
-        hr: column.right - 1,
-        duration: OPEN_DURATION,
-        ease: EXIT_EASE,
-        onUpdate: applyClip,
-      })
-      .call(onReveal, undefined, `<${REVEAL_AT}`)
-      // c. Les deux bandes pleines laissent place aux lignes pointillées de la page.
-      .to(el, { opacity: 0, duration: 0.4, ease: "power1.out" })
-  );
+  // 4. Il se range à la place de la photo de profil, et la page apparaît autour.
+  tl.call(() => window.scrollTo(0, 0), undefined, land)
+    .to(
+      state,
+      {
+        size: () => box().width,
+        cx: () => box().left + box().width / 2,
+        cy: () => box().top + box().height / 2,
+        duration: LAND,
+        ease: "power3.inOut",
+      },
+      land,
+    )
+    .call(onReveal, undefined, reveal)
+    .call(() => sound.play("range", { volume: 0.7 }), undefined, land + LAND * PHOTO_AT)
+    .to(canvas, { opacity: 0, duration: 0.3 }, land + LAND);
+  if (avatar) tl.to(avatar, { opacity: 1, duration: 0.2 }, land + LAND * PHOTO_AT);
+  if (guides.length) tl.to(guides, { opacity: 1, duration: 0.6 }, reveal);
+  return tl;
+}
+
+/** Un clic pendant l'animation : on passe directement à la page. */
+export function skipEntry(
+  { canvas, avatar, guides }: { canvas: HTMLElement; avatar: HTMLElement | null; guides: HTMLElement[] },
+  onComplete: () => void,
+) {
+  return gsap
+    .timeline({ onComplete })
+    .to(canvas, { opacity: 0, duration: 0.3 }, 0)
+    .to([avatar, ...guides].filter(Boolean), { opacity: 1, duration: 0.4 }, 0.1);
 }

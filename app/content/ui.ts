@@ -6,6 +6,8 @@
 const fr = {
   close: "Fermer",
   back: "Retour",
+  enterSound: "Entrer avec le son",
+  enterSilent: "Entrer sans le son",
   soundOn: "Son activé",
   soundOff: "Son coupé",
   language: "Langue",
@@ -53,6 +55,8 @@ const fr = {
 const en: typeof fr = {
   close: "Close",
   back: "Back",
+  enterSound: "Enter with sound",
+  enterSilent: "Enter without sound",
   soundOn: "Sound on",
   soundOff: "Sound off",
   language: "Language",

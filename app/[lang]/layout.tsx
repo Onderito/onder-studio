@@ -9,11 +9,11 @@ import { hasLocale, locales } from "../i18n";
 import "../globals.css";
 
 // Le texte est en Helvetica, déjà installée sur l'appareil (voir --font-helvetica dans globals.css).
-// Caveat : annotations et « Studio. » du logo. Bold (700) réservé au loader.
+// Caveat : annotations et « Studio. » du logo.
 const caveat = Caveat({
   variable: "--font-caveat",
   subsets: ["latin"],
-  weight: ["400", "700"],
+  weight: "400",
 });
 
 // Une version du site par langue, générée à l'avance (français à la racine, anglais sous /en).

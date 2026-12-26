@@ -42,9 +42,13 @@ body {
   line-height: 1.4; /* ~20px pour 14px : un peu plus d'air qu'en 16px, pour garder le confort de lecture */
 }
 
-/* Loader déjà vu dans la session : masqué dès le premier affichage (voir Loader.tsx). */
+/* Entrée déjà vue dans la session, ou page autre que l'accueil : masquée dès le premier affichage (voir Loader.tsx). */
 html[data-loader-seen] [data-loader] {
   display: none;
+}
+/* Pendant l'entrée, les lignes guides attendent que la page apparaisse. */
+html:not([data-loader-seen]) [data-guide] {
+  opacity: 0;
 }
 
 /* Contenu caché avant son entrée animée (voir PageReveal.tsx). */

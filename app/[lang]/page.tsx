@@ -170,8 +170,9 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
 
         {/* Présentation */}
         <section data-reveal className="mt-[120px] flex max-w-[660px] flex-col">
-          <div className="flex items-center gap-3">
-            <div className="relative h-[50px] w-[50.867px] shrink-0">
+          {/* data-entry-… : le portrait de l'entrée se range ici, à la place de la photo (voir Loader.tsx). */}
+          <div data-entry-row className="flex items-center gap-3">
+            <div data-entry-avatar className="relative h-[50px] w-[50.867px] shrink-0">
               <div className="absolute inset-0 overflow-hidden rounded-[8px] border-[0.2px] border-[rgba(110,111,111,0.2)]">
                 <Image
                   src="/images/avatar.webp"

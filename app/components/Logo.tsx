@@ -8,14 +8,14 @@ import { useHref, useT } from "./LangProvider";
 import { STUDIO_STROKES } from "./studio-path";
 
 /*
- * « Studio. » est dessiné dans le même repère que le loader (Caveat 72px, viewBox 160 × 92),
+ * « Studio. » est dessiné en Caveat 72px (viewBox 160 × 92),
  * réduit à 16px : échelle 16/72. Le texte et les tracés du stylo restent alignés.
  */
 const SCALE = 16 / 72;
 
 /**
  * Logo « Önder Studio. » de la navigation.
- * « Studio. » est superposé au-dessus de « Önder », comme dans le loader.
+ * « Studio. » est superposé au-dessus de « Önder ».
  * Au survol, seul « Studio. » s'anime : il s'efface puis se réécrit au stylo. « Önder » ne bouge pas.
  */
 export default function Logo() {
@@ -41,6 +41,7 @@ export default function Logo() {
       href={href("/")}
       onPointerEnter={replay}
       data-click-sound
+      data-logo
       className="inline-grid font-medium"
       aria-label={t.logoLabel}
     >
@@ -48,7 +49,7 @@ export default function Logo() {
         Önder
       </span>
 
-      {/* « Studio. » posé au-dessus de « der » : ligne de base 14px au-dessus de celle de « Önder », et départ à 66 % de sa largeur, comme dans le loader. */}
+      {/* « Studio. » posé au-dessus de « der » : ligne de base 14px au-dessus de celle de « Önder », et départ à 66 % de sa largeur. */}
       <span data-reveal-hand className="col-start-1 row-start-1 ml-[35px] -mt-[6.3px] self-start text-accent">
         <svg
           ref={studio}
