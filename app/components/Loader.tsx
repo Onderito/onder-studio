@@ -97,7 +97,7 @@ export default function Loader() {
         sound.stop();
         html.style.overflow = "";
         const { avatar, guides } = page();
-        gsap.set([avatar, ...guides].filter(Boolean), { clearProps: "opacity" });
+        gsap.set([avatar, ...guides].filter(Boolean), { clearProps: "opacity,transform,transformOrigin" });
         setDone(true);
       };
 
@@ -110,19 +110,12 @@ export default function Loader() {
       };
       const onResize = () => {
         portrait.resize(!tl);
-        if (!tl) portrait.prepare();
         portrait.draw();
       };
       portrait.resize(true);
       portrait.draw();
-      // La photo de la page, dès qu'elle est chargée.
-      const photo = page().avatar?.querySelector("img");
-      photo?.decode().then(
-        () => {
-          if (!tl) portrait.prepare();
-        },
-        () => {}, // photo indisponible : le portrait se range quand même
-      );
+      // Photo décodée à l'avance, pour qu'elle s'affiche sans délai quand les lettres la révèlent.
+      page().avatar?.querySelector("img")?.decode().catch(() => {});
       gsap.ticker.add(idle);
       window.addEventListener("resize", onResize);
       gsap.to(el, { opacity: 1, duration: 0.6, ease: "power1.out" });

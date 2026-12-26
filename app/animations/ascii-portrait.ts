@@ -21,10 +21,6 @@ const BLUR_Y = 11;
 const HOLE_MARGIN = 14;
 // Pendant le zoom, les lettres viennent d'images préparées à l'avance, en plusieurs tailles : écart entre deux tailles.
 const SPRITE_STEP = 1.2;
-// Arrondi de la photo de profil une fois rangée, en px (le même que sur la page).
-const PHOTO_RADIUS = 8;
-// Sa bordure (la même que sur la page).
-const PHOTO_BORDER = "rgba(110,111,111,0.2)";
 // ────────────────────────────────────────────────────────────────────
 
 /** Tout ce que GSAP anime. */
@@ -41,8 +37,6 @@ export type AsciiState = {
   land: number;
   /** 0 = lettres, 1 = vraie photo. */
   photo: number;
-  /** 1 = le cadre de la photo (fond blanc, bordure) est visible. */
-  frame: number;
   /** Côté et centre du portrait au repos, en px. */
   size: number;
   cx: number;
@@ -100,7 +94,6 @@ export function createAsciiPortrait(
   const colors = getComputedStyle(document.documentElement);
   const ink = colors.getPropertyValue("--foreground").trim();
   const blue = colors.getPropertyValue("--accent").trim();
-  const paper = colors.getPropertyValue("--background").trim();
   let w = 0;
   let h = 0;
   let dpr = 1;
@@ -111,10 +104,10 @@ export function createAsciiPortrait(
   let owner = new Map<number, number>();
   // Lettres préparées, de la plus petite taille à la plus grande.
   let sprites: Sprites[] = [];
-  // Images du rangement : le portrait net figé, et la vraie photo.
+  // Le portrait net, figé en image pour le rangement.
   let still: HTMLCanvasElement[] = [];
-  let photo: HTMLCanvasElement[] = [];
-  let framed: HTMLCanvasElement[] = [];
+  // Place de la photo de profil dans la page, une fois rangée.
+  let place: DOMRect | null = null;
 
   const state: AsciiState = {
     zoom: 0,
@@ -123,7 +116,6 @@ export function createAsciiPortrait(
     dim: 0,
     land: 0,
     photo: 0,
-    frame: 0,
     size: 0,
     cx: 0,
     cy: 0,
@@ -132,7 +124,7 @@ export function createAsciiPortrait(
 
   /** Mesure l'écran. `center` : recale aussi le portrait (avant le clic seulement). */
   function resize(center: boolean) {
-    dpr = Math.min(still.length ? 3 : 2, window.devicePixelRatio || 1);
+    dpr = Math.min(2, window.devicePixelRatio || 1);
     w = canvas.clientWidth;
     h = canvas.clientHeight;
     canvas.width = Math.round(w * dpr);
@@ -186,117 +178,40 @@ export function createAsciiPortrait(
       .getContext("2d")
       ?.drawImage(canvas, (state.cx - state.size / 2) * dpr, (state.cy - state.size / 2) * dpr, side, side, 0, 0, letters.width, letters.height);
     still = shrinkable(letters);
-
-    // À partir d'ici, une ou deux images par écran suffisent : on passe à la vraie résolution du
-    // téléphone (× 3), pour que la photo soit déjà aussi nette que celle de la page.
-    dpr = Math.min(3, window.devicePixelRatio || 1);
-    canvas.width = Math.round(w * dpr);
-    canvas.height = Math.round(h * dpr);
-
-    if (!photo.length) prepare(); // déjà fait en temps normal
-  }
-
-  /** Prépare la vraie photo, celle de la page, à l'avance : c'est trop long à faire pendant l'animation. */
-  function prepare() {
-    const box = avatar();
-    const img = box?.querySelector("img");
-    if (!box || !img?.complete || !img.naturalWidth) return;
-    photo = photoSizes(box, img, false);
-    framed = photoSizes(box, img, true);
+    place = avatar()?.getBoundingClientRect() ?? null;
   }
 
   /**
-   * La photo de profil, de sa taille finale exacte (au pixel près) jusqu'à la taille du portrait, en
-   * doublant à chaque fois. Avec son cadre (fond blanc, bordure), ou fondue dans la couleur de la page.
+   * Le rangement : la vraie photo de la page, agrandie à la taille du portrait, revient à sa place. Les
+   * lettres, posées exactement dessus, s'effacent en chemin. Une seule photo, donc aucun relais à l'arrivée.
    */
-  function photoSizes(box: HTMLElement, img: HTMLImageElement, frame: boolean) {
-    const sizes: HTMLCanvasElement[] = [];
-    const screen = Math.min(3, window.devicePixelRatio || 1);
-    // Le navigateur cale chaque élément sur les pixels de l'écran : on fait pareil, sinon la photo bouge d'un pixel à l'échange.
-    const rect = (el: Element) => {
-      const { left, top, right, bottom } = el.getBoundingClientRect();
-      const [l, t, r, b] = [left, top, right, bottom].map((v) => Math.round(v * screen) / screen);
-      return { left: l, top: t, width: r - l, height: b - t };
-    };
-    const b = rect(box);
-    const i = rect(img);
-    const line = parseFloat(getComputedStyle(img.parentElement ?? box).borderTopWidth) || 0;
-    const largest = Math.min(state.size * screen, img.naturalWidth);
-    for (let scale = screen; ; scale *= 2) {
-      const image = newCanvas(Math.round(b.width * scale), Math.round(b.height * scale));
-      const c = image.getContext("2d");
-      if (!c) return [];
-      c.imageSmoothingQuality = "high";
-      c.scale(image.width / b.width, image.height / b.height);
-      c.fillStyle = frame ? "#fff" : paper;
-      c.fillRect(0, 0, b.width, b.height);
-      if (!frame) c.globalCompositeOperation = "multiply"; // le blanc de la photo prend la couleur de la page
-      c.drawImage(img, i.left - b.left, i.top - b.top, i.width, i.height);
-      c.globalCompositeOperation = "source-over";
-      c.fillStyle = blue;
-      box.querySelectorAll(":scope > span").forEach((mark) => {
-        const m = rect(mark);
-        c.fillRect(m.left - b.left, m.top - b.top, m.width, m.height);
-      });
-      if (frame && line) {
-        c.strokeStyle = PHOTO_BORDER;
-        c.lineWidth = line;
-        c.beginPath();
-        c.roundRect(line / 2, line / 2, b.width - line, b.height - line, PHOTO_RADIUS - line / 2);
-        c.stroke();
-      }
-      sizes.unshift(image);
-      if (image.width >= largest) return sizes;
-    }
-  }
-
-  /** Le rangement : une seule image qui rétrécit et glisse, les lettres devenant la photo en chemin. */
   function drawLanding(context: CanvasRenderingContext2D) {
-    const target = avatar()?.getBoundingClientRect();
-    const t = target ? state.land : 0;
-    // Place finale calée sur les pixels de l'écran, comme la photo de la page.
-    const snap = (v: number) => Math.round(v * dpr) / dpr;
-    const end = target
-      ? {
-          left: snap(target.left),
-          top: snap(target.top),
-          width: snap(target.right) - snap(target.left),
-          height: snap(target.bottom) - snap(target.top),
-        }
-      : { left: 0, top: 0, width: state.size, height: state.size };
+    const t = place ? state.land : 0;
+    const end = place ?? { left: 0, top: 0, width: state.size, height: state.size };
     // Taille divisée régulièrement (et non soustraite) : à l'œil, la vitesse du rétrécissement est constante.
-    const width = state.size * (end.width / state.size) ** t;
-    const height = width * (1 + (end.height / end.width - 1) * t);
+    const scale = (state.size / end.width) ** (1 - t);
+    const width = end.width * scale;
+    const height = end.height * scale;
     // La position suit la taille : tout converge vers le même point, comme un seul zoom.
     const way = t === 0 ? 0 : (state.size - width) / (state.size - end.width);
     const x = state.cx - state.size / 2 + (end.left - state.cx + state.size / 2) * way;
     const y = state.cy - state.size / 2 + (end.top - state.cy + state.size / 2) * way;
-    const put = (images: HTMLCanvasElement[], alpha: number) => {
-      if (!images.length || alpha <= 0) return;
-      // Les deux versions les plus proches de la taille affichée, fondues l'une dans l'autre : passer
-      // d'un coup de l'une à l'autre change la netteté, et on croit voir la photo changer de taille.
-      const px = width * dpr;
-      const at = Math.max(0, images.findLastIndex((s) => s.width >= px - 0.5));
-      const large = images[at];
-      const small = images[at + 1];
-      context.globalAlpha = alpha;
-      context.drawImage(large, x, y, width, height);
-      if (!small) return;
-      const mix = 1 - Math.log(px / small.width) / Math.log(large.width / small.width);
-      context.globalAlpha = alpha * Math.min(1, Math.max(0, mix));
-      context.drawImage(small, x, y, width, height);
-    };
-    // Suffisant ici, les images sont déjà prêtes à la bonne taille (« high » ferait saccader).
-    context.imageSmoothingQuality = "low";
-    context.save();
-    context.beginPath();
-    context.roundRect(x, y, width, height, (width / end.width) * PHOTO_RADIUS);
-    context.clip();
-    put(photo, state.photo);
-    put(framed, state.frame);
-    context.restore();
-    put(still, photo.length ? 1 - state.photo : 1);
-    context.globalAlpha = 1;
+
+    const photo = avatar();
+    if (photo && place) {
+      photo.style.transformOrigin = "0 0";
+      photo.style.transform = t === 1 ? "none" : `translate(${x - place.left}px, ${y - place.top}px) scale(${scale})`;
+      photo.style.opacity = String(state.photo);
+    }
+
+    const letters = place ? 1 - state.photo : 1;
+    if (letters > 0) {
+      const image = still.findLast((s) => s.width >= width * dpr) ?? still[0];
+      context.imageSmoothingQuality = "low"; // suffisant ici, « high » ferait saccader
+      context.globalAlpha = letters;
+      context.drawImage(image, x, y, width, height);
+      context.globalAlpha = 1;
+    }
     const box = logo()?.getBoundingClientRect();
     if (box) context.clearRect(box.left - 6, box.top - 6, box.width + 12, box.height + 12);
   }
@@ -399,5 +314,5 @@ export function createAsciiPortrait(
     if (state.sharp >= 1 && state.zoom <= 0) freeze();
   }
 
-  return { state, draw, resize, prepare };
+  return { state, draw, resize };
 }

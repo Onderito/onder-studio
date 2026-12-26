@@ -19,8 +19,6 @@ const LAND = 0.95;
 // Courbe : il accélère et s'arrête net sur le clic. Une fin en douceur (« out ») se voit comme une
 // photo qui corrige sa taille, surtout sur mobile où elle rétrécit presque sur place.
 const LAND_EASE = "power1.in";
-// Une fois posée, le cadre blanc de la photo apparaît.
-const FRAME = 0.3;
 // Les lettres deviennent la vraie photo pendant cette première part du rangement, tant qu'elle est grande.
 const PHOTO_FADE = 0.5;
 
@@ -99,12 +97,10 @@ export function playEntry(
     .to(state, { photo: 1, duration: LAND * PHOTO_FADE, ease: "sine.inOut" }, land)
     // Posée : le clic, puis la page apparaît autour. La photo ne bouge plus.
     .call(() => sound.play("range", { volume: 0.7 }), undefined, placed)
-    .call(onReveal, undefined, placed)
-    .to(state, { frame: 1, duration: FRAME, ease: "none" }, placed);
+    .call(onReveal, undefined, placed);
+  // Sans photo dans la page, le portrait s'efface simplement au centre.
+  if (!avatar) tl.to(canvas, { opacity: 0, duration: 0.3 }, placed);
   if (guides.length) tl.to(guides, { opacity: 1, duration: 0.6 }, placed);
-  // La photo de la page est exactement sous celle du canvas : l'échange ne se voit pas.
-  if (avatar) tl.set(avatar, { opacity: 1 }, placed + FRAME);
-  tl.to(canvas, { opacity: 0, duration: 0.15 }, placed + FRAME + 0.05);
   return tl;
 }
 
@@ -113,6 +109,8 @@ export function skipEntry(
   { canvas, avatar, guides }: { canvas: HTMLElement; avatar: HTMLElement | null; guides: HTMLElement[] },
   onComplete: () => void,
 ) {
+  // La photo était peut-être en route : elle revient directement à sa place.
+  if (avatar) avatar.style.transform = "none";
   return gsap
     .timeline({ onComplete })
     .to(canvas, { opacity: 0, duration: 0.3 }, 0)
