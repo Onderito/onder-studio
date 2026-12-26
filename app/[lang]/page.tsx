@@ -26,6 +26,9 @@ function Hl({ children }: { children: ReactNode }) {
 const linkClass =
   "text-accent underline decoration-from-font [text-underline-position:from-font] transition-opacity duration-300 ease-[var(--ease-power2-out)] hover:opacity-70";
 
+const quietLinkClass =
+  "text-foreground underline decoration-from-font [text-underline-position:from-font] transition-opacity duration-300 ease-[var(--ease-power2-out)] hover:opacity-70";
+
 /** Textes de l'accueil, en français et en anglais (mots mis en avant avec <Hl>). */
 const copy = {
   fr: {
@@ -70,6 +73,10 @@ const copy = {
       </>
     ),
     servicesHint: ["Clique sur un service,", "je t’explique tout"],
+    talkTitle: "On en parle ?",
+    talkText: "Prends 15 minutes pour me raconter ton projet.",
+    talkWrite: ["Tu peux aussi m’écrire à", "ou sur"],
+    talkCta: "Je réserve 15 minutes",
     endTitle: "Un peu plus de moi, avant qu’on se quitte",
     endText: (
       <>
@@ -117,6 +124,10 @@ const copy = {
       </>
     ),
     servicesHint: ["Click on a service,", "I’ll explain everything"],
+    talkTitle: "Shall we talk?",
+    talkText: "Take 15 minutes to tell me about your project.",
+    talkWrite: ["You can also write to me at", "or on"],
+    talkCta: "Book 15 minutes",
     endTitle: "A bit more about me, before we part ways",
     endText: (
       <>
@@ -281,19 +292,44 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
           </div>
         </section>
 
-        {/* Fin de page */}
+        {/* Rendez-vous : le seul bouton bleu de la page, juste après les services */}
         <section data-reveal className="mt-24 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-          <div className="flex max-w-[374px] flex-col gap-2">
-            <h2 className="font-medium text-foreground">{c.endTitle}</h2>
-            <p className="max-w-[315px] text-muted">{c.endText}</p>
+          <div className="flex max-w-[440px] flex-col gap-2">
+            <h2 className="font-medium text-foreground">{c.talkTitle}</h2>
+            <p className="text-muted">
+              {c.talkText}
+              <br />
+              {c.talkWrite[0]}{" "}
+              <a href={`mailto:${EMAIL}`} className={quietLinkClass}>
+                {EMAIL}
+              </a>{" "}
+              {c.talkWrite[1]}{" "}
+              <a href={INSTAGRAM} target="_blank" rel="noreferrer" className={quietLinkClass}>
+                Instagram
+              </a>
+              .
+            </p>
           </div>
-          <Link
-            href={localePath(lang, "/voyages")}
+          <a
+            href={BOOKING}
+            target="_blank"
+            rel="noreferrer"
             data-click-sound
-            className="flex h-[42px] min-w-[150px] shrink-0 whitespace-nowrap items-center justify-center rounded-[4px] bg-accent p-[10px] text-white transition-colors duration-300 ease-[var(--ease-power2-out)] hover:bg-[color-mix(in_srgb,var(--color-accent),var(--color-foreground)_25%)]"
+            className="flex h-[42px] min-w-[150px] shrink-0 items-center justify-center whitespace-nowrap rounded-[4px] bg-accent px-4 py-[10px] text-white transition-colors duration-300 ease-[var(--ease-power2-out)] hover:bg-[color-mix(in_srgb,var(--color-accent),var(--color-foreground)_25%)]"
           >
-            {c.endCta}
-          </Link>
+            {c.talkCta}
+          </a>
+        </section>
+
+        {/* Voyages : un clin d'œil pour finir, en simple lien */}
+        <section data-reveal className="mt-24 flex flex-col gap-2">
+          <h2 className="font-medium text-foreground">{c.endTitle}</h2>
+          <p className="text-muted">
+            {c.endText}{" "}
+            <Link href={localePath(lang, "/voyages")} data-click-sound className={`font-medium ${linkClass}`}>
+              {c.endCta}
+            </Link>
+          </p>
         </section>
 
         {/* Pied de page : signature à gauche, mentions légales à droite, calées sur la colonne */}

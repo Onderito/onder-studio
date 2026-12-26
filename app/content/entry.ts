@@ -8,10 +8,10 @@ import type { Locale } from "../i18n";
 export type EntryPhrase = { text: string; at: number; desktop: [number, number]; mobile: [number, number] }[];
 
 const PLACES: Omit<EntryPhrase[number], "text">[] = [
-  { at: 0.3, desktop: [0.25, 0.29], mobile: [0.3, 0.3] },
-  { at: 0.55, desktop: [0.68, 0.37], mobile: [0.6, 0.38] },
-  { at: 0.95, desktop: [0.33, 0.5], mobile: [0.32, 0.5] },
-  { at: 1.25, desktop: [0.52, 0.6], mobile: [0.52, 0.59] },
+  { at: 0.45, desktop: [0.25, 0.29], mobile: [0.3, 0.3] },
+  { at: 0.7, desktop: [0.68, 0.37], mobile: [0.6, 0.38] },
+  { at: 1.1, desktop: [0.33, 0.5], mobile: [0.32, 0.5] },
+  { at: 1.4, desktop: [0.52, 0.6], mobile: [0.52, 0.59] },
 ];
 
 const TEXTS: Record<Locale, string[]> = {

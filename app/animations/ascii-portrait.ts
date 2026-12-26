@@ -10,16 +10,15 @@ const FONT = "ui-monospace, Menlo, Consolas, monospace";
 // Taille du portrait : part de la hauteur de l'écran, plafonnée par sa largeur (déborde un peu sur mobile).
 const SIZE_H = 0.74;
 const SIZE_W = 1.2;
-// Largeur d'une lettre une fois plongé dedans, en px : part de la largeur d'écran, bornée.
-const ZOOM_CELL = 0.0125;
-const ZOOM_CELL_MIN = 9.4;
-const ZOOM_CELL_MAX = 18;
+// Force du zoom au clic : 1 = pas de zoom, 2 = les lettres doublent de taille. La phrase suit cette taille.
+const ZOOM = 1.25;
+const ZOOM_MOBILE = 1.3;
 // Brouillage au départ : de combien de cases les lettres peuvent se tromper de place (largeur, hauteur).
 const BLUR_X = 17;
 const BLUR_Y = 11;
 // Trou au centre pour les boutons : marge autour d'eux, en px.
 const HOLE_MARGIN = 14;
-// Pendant le zoom, les lettres viennent d'images préparées à l'avance, en plusieurs tailles : écart entre deux tailles.
+// Les lettres viennent d'images préparées à l'avance, en plusieurs tailles : écart entre deux tailles.
 const SPRITE_STEP = 1.2;
 // ────────────────────────────────────────────────────────────────────
 
@@ -39,6 +38,8 @@ export type AsciiState = {
   photo: number;
   /** Côté et centre du portrait au repos, en px. */
   size: number;
+  /** Force du zoom sur cet écran (voir ZOOM). */
+  zoomMax: number;
   cx: number;
   cy: number;
   /** Phrase : avancement de chaque morceau, de 0 à 1. */
@@ -63,11 +64,9 @@ const newCanvas = (width: number, height: number) => {
 
 /** Toutes les lettres, en noir puis en bleu, dessinées une fois pour toutes à une taille donnée (px réels). */
 type Sprites = { ch: number; cell: number; image: HTMLCanvasElement };
-const LETTERS = [...new Set([...RAMP, ...ALPHABET])];
-const LETTER_INDEX = new Map(LETTERS.map((letter, i) => [letter, i]));
-function makeSprites(ch: number, colors: string[]): Sprites {
+function makeSprites(ch: number, letters: string[], colors: string[]): Sprites {
   const cell = Math.ceil(ch * 1.3); // de la marge pour les trémas et les jambages
-  const image = newCanvas(cell * LETTERS.length, cell * colors.length);
+  const image = newCanvas(cell * letters.length, cell * colors.length);
   const ctx = image.getContext("2d");
   if (ctx) {
     ctx.font = `500 ${ch * 0.98}px ${FONT}`;
@@ -75,7 +74,7 @@ function makeSprites(ch: number, colors: string[]): Sprites {
     ctx.textBaseline = "middle";
     colors.forEach((color, row) => {
       ctx.fillStyle = color;
-      LETTERS.forEach((letter, i) => ctx.fillText(letter, (i + 0.5) * cell, (row + 0.5) * cell));
+      letters.forEach((letter, i) => ctx.fillText(letter, (i + 0.5) * cell, (row + 0.5) * cell));
     });
   }
   return { ch, cell, image };
@@ -97,11 +96,13 @@ export function createAsciiPortrait(
   let w = 0;
   let h = 0;
   let dpr = 1;
-  let zoomMax = 1;
   let hole = { x: 0, y: 0 };
   let places: { col: number; row: number; letters: string[] }[] = [];
   // Case de la grille → morceau de phrase qui l'occupe.
   let owner = new Map<number, number>();
+  // Toutes les lettres à préparer, et la place de chacune.
+  const alphabet = [...new Set([...RAMP, ...ALPHABET, ...phrase.flatMap(({ text }) => Array.from(text))])];
+  const letterIndex = new Map(alphabet.map((letter, i) => [letter, i]));
   // Lettres préparées, de la plus petite taille à la plus grande.
   let sprites: Sprites[] = [];
   let landing = false;
@@ -118,6 +119,7 @@ export function createAsciiPortrait(
     land: 0,
     photo: 0,
     size: 0,
+    zoomMax: 1,
     cx: 0,
     cy: 0,
     words: phrase.map(() => ({ p: 0 })),
@@ -134,22 +136,22 @@ export function createAsciiPortrait(
     // Taille entière : l'image du rangement tombe pile sur les mêmes pixels que les lettres.
     Object.assign(state, { size: Math.round(Math.min(h * SIZE_H, w * SIZE_W)), cx: w / 2, cy: h / 2 });
     hole = { x: buttons.offsetWidth / 2 + HOLE_MARGIN, y: buttons.offsetHeight / 2 + HOLE_MARGIN };
-    const cell = Math.min(ZOOM_CELL_MAX, Math.max(ZOOM_CELL_MIN, w * ZOOM_CELL));
-    zoomMax = Math.max(1.2, cell / (state.size / COLS));
+    const zoomMax = w < 700 ? ZOOM_MOBILE : ZOOM;
+    state.zoomMax = zoomMax;
 
-    // Chaque morceau de phrase est rangé dans la grille de lettres du portrait, sans sortir de l'écran.
+    // Chaque morceau de phrase est rangé dans la grille de lettres, sans sortir ni du portrait ni de l'écran.
+    const zoomed = state.size * zoomMax;
     const cw = (state.size * zoomMax) / COLS;
     const ch = (state.size * zoomMax) / ROWS;
     const left = COLS / 2 - w / 2 / cw;
-    const top = ROWS / 2 - h / 2 / ch;
     owner = new Map();
     places = phrase.map(({ text, desktop, mobile }, n) => {
       const [u, v] = w < 700 ? mobile : desktop;
       const letters = Array.from(text);
       const min = Math.ceil(left) + 1;
       const max = Math.floor(left + w / cw) - letters.length - 1;
-      const col = Math.max(min, Math.min(max, Math.round(left + (w * u) / cw - letters.length / 2)));
-      const row = Math.round(top + (h * v) / ch);
+      const col = Math.max(min, Math.min(max, Math.round(COLS / 2 + ((u - 0.5) * Math.min(w, zoomed)) / cw - letters.length / 2)));
+      const row = Math.round(ROWS / 2 + ((v - 0.5) * Math.min(h, zoomed)) / ch);
       // Une case vide de chaque côté, pour que le mot se détache.
       for (let i = -1; i <= letters.length; i++) owner.set(row * 1000 + col + i, n);
       return { col, row, letters };
@@ -157,7 +159,7 @@ export function createAsciiPortrait(
 
     const rest = (state.size / ROWS) * dpr;
     const levels = Math.ceil(Math.log(zoomMax) / Math.log(SPRITE_STEP));
-    sprites = Array.from({ length: levels + 1 }, (_, i) => makeSprites(rest * zoomMax ** (i / levels), [ink, blue]));
+    sprites = Array.from({ length: levels + 1 }, (_, i) => makeSprites(rest * zoomMax ** (i / levels), alphabet, [ink, blue]));
     still = drawStill();
   }
 
@@ -189,7 +191,7 @@ export function createAsciiPortrait(
     for (let row = 0; row < ROWS; row++) {
       for (let col = 0; col < COLS; col++) {
         const level = density(col, row);
-        const sx = (LETTER_INDEX.get(RAMP[level]) ?? 0) * cell;
+        const sx = (letterIndex.get(RAMP[level]) ?? 0) * cell;
         if (level) c.drawImage(letters, sx, 0, cell, cell, (col + 0.5) * cw - cell / 2, (row + 0.5) * ch - cell / 2, cell, cell);
       }
     }
@@ -250,30 +252,18 @@ export function createAsciiPortrait(
       drawLanding(ctx);
       return;
     }
-    const size = state.size * zoomMax ** state.zoom;
+    const size = state.size * state.zoomMax ** state.zoom;
     const cw = size / COLS;
     const ch = size / ROWS;
     if (ch < 0.4) return;
-    ctx.font = `500 ${ch * 0.98}px ${FONT}`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
 
-    // Taille fixe : vraies lettres, parfaitement nettes. Pendant le zoom : lettres préparées, car le
-    // navigateur devrait sinon recalculer chaque lettre à chaque image, et l'animation saccaderait.
-    // On les garde jusqu'au rangement (sharp > 0), sinon le portrait sursaute à la fin du recul.
-    const zooming = state.zoom < 1 && (state.zoom > 0 || state.sharp > 0);
-    const set = zooming ? (sprites.find((s) => s.ch >= ch * dpr * 0.999) ?? sprites[sprites.length - 1]) : null;
-    const side = set ? (set.cell / set.ch) * ch : 0;
+    // Toujours les lettres préparées, du début à la fin : écrites autrement au repos, elles changeraient
+    // d'épaisseur d'un coup au départ et à la fin du zoom.
+    const set = sprites.find((s) => s.ch >= ch * dpr * 0.999) ?? sprites[sprites.length - 1];
+    const side = (set.cell / set.ch) * ch;
     const put = (letter: string, isBlue: boolean, x: number, y: number) => {
-      if (set) {
-        const sx = (LETTER_INDEX.get(letter) ?? -1) * set.cell;
-        if (sx >= 0) {
-          ctx.drawImage(set.image, sx, isBlue ? set.cell : 0, set.cell, set.cell, x - side / 2, y - side / 2, side, side);
-          return;
-        }
-      }
-      ctx.fillStyle = isBlue ? blue : ink;
-      ctx.fillText(letter, x, y);
+      const sx = (letterIndex.get(letter) ?? 0) * set.cell;
+      ctx.drawImage(set.image, sx, isBlue ? set.cell : 0, set.cell, set.cell, x - side / 2, y - side / 2, side, side);
     };
 
     const now = performance.now() / 1000;

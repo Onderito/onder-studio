@@ -7,10 +7,8 @@
 import type { L, Locale } from "../i18n";
 
 /** Bande-son : un seul morceau qui tourne pendant toute la visite. */
-// EN PAUSE pour le moment (droits du morceau). Le fichier est gardé dans assets/audio/father-ocean.m4a,
-// hors de public/ pour ne pas être en ligne. Pour réactiver : le remettre dans public/audio/voyages/
-// et écrire ici "/audio/voyages/father-ocean.m4a" à la place de null.
-export const soundtrack: string | null = null;
+// Pour la couper sans la perdre : écrire null ici, et ranger le fichier dans assets/audio/ (hors de public/).
+export const soundtrack: string | null = "/audio/voyages/father-ocean.m4a";
 
 /** Un voyage, avec ses textes dans une seule langue (ce qu'utilisent les composants). */
 export type Voyage = {
