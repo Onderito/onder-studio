@@ -12,6 +12,8 @@ const WORD = 0.45;
 const READ = 0.7;
 // On reste sur place : à chaque frappe, des lettres partent et le visage apparaît.
 const FACE = 0.85;
+// Le visage est complet et le bruit se termine, avant que l'image parte.
+const PAUSE = 0.1;
 // Puis l'image va se ranger à la place de la photo de profil. Elle accélère et s'arrête net :
 // une fin en douceur se voit comme une photo qui corrige sa taille, surtout sur mobile.
 const LAND = 0.55;
@@ -21,8 +23,6 @@ const PHOTO_FADE = 0.6;
 // Sons : écart entre deux frappes, et volume. Les mêmes frappes accompagnent la phrase, puis son départ, à l'envers.
 const TYPE_GAP = 0.055;
 const TYPE_VOLUME = 0.3;
-// Les dernières frappes accompagnent l'image, et s'arrêtent un peu avant le clic de la fin.
-const TYPE_STOP = 0.12;
 // ────────────────────────────────────────────────────────────────────
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -55,7 +55,8 @@ export function playEntry(
   const start = phrase[0].at;
   const end = phrase[phrase.length - 1].at + WORD;
   const leave = end + READ;
-  const land = leave + FACE;
+  const clear = leave + FACE;
+  const land = clear + PAUSE;
   const placed = land + LAND;
 
   const tl = gsap.timeline({ onUpdate: draw, onComplete });
@@ -90,13 +91,11 @@ export function playEntry(
   type(start, end);
 
   // 3. On ne bouge pas : à chaque frappe, un paquet de lettres part et laisse le visage, de plus en plus vite.
-  // Tout est en place juste avant que l'image parte : sinon les dernières lettres sauteraient d'un coup.
-  const ready = land - 0.02;
-  type(leave, placed - TYPE_STOP, true, (at) => {
-    if (at < ready) tl.set(state, { sharp: (Math.max(0, at - leave) / FACE) ** 1.5 }, Math.max(leave, at));
+  type(leave, clear, true, (at) => {
+    if (at < clear) tl.set(state, { sharp: (Math.max(0, at - leave) / FACE) ** 1.5 }, Math.max(leave, at));
   });
-  tl.to(state, { dim: 0, duration: FACE }, leave)
-    .set(state, { sharp: 1 }, ready);
+  // La dernière frappe emporte les dernières lettres.
+  tl.set(state, { sharp: 1 }, clear).to(state, { dim: 0, duration: FACE }, leave);
 
   // 4. Il se range à la place de la photo de profil, et la page apparaît autour.
   tl.call(() => window.scrollTo(0, 0), undefined, land)

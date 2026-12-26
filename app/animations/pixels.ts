@@ -6,6 +6,9 @@ const FILL = { duration: 0.9, ease: "power2.inOut" };
 const CLEAR = { duration: 1.1, ease: "power2.inOut" };
 // Temps où l'image est entièrement couverte, en secondes.
 const HOLD = 0.1;
+// Départ des sons, en secondes : chacun est le plus fort quand les carrés vont le plus vite.
+const SOUND_IN = 0; // à l'endroit, quand ils arrivent
+const SOUND_OUT = 1.2; // à l'envers, quand ils repartent
 
 /** Ordre aléatoire : rang[i] = position de la case i dans le tirage. */
 function randomRanks(n: number) {
@@ -19,8 +22,8 @@ function randomRanks(n: number) {
   return ranks;
 }
 
-/** Remplit `host` de petits carrés posés au hasard, puis les retire dans un autre ordre. */
-export function playPixels(cv: HTMLCanvasElement, host: HTMLElement, cell: number) {
+/** Remplit `host` de petits carrés posés au hasard, puis les retire dans un autre ordre. `sound` : le bruit des carrés. */
+export function playPixels(cv: HTMLCanvasElement, host: HTMLElement, cell: number, sound: (reverse: boolean) => void) {
   const ctx = cv.getContext("2d");
   if (!ctx) return null;
 
@@ -56,5 +59,7 @@ export function playPixels(cv: HTMLCanvasElement, host: HTMLElement, cell: numbe
     .timeline({ onUpdate: draw, onComplete: () => ctx.clearRect(0, 0, w, h) })
     // Plus lent et en inOut : les carrés arrivent et repartent en douceur, sans à-coup au milieu.
     .to(p, { fill: 1, ...FILL })
-    .to(p, { clear: 1, ...CLEAR }, `+=${HOLD}`);
+    .to(p, { clear: 1, ...CLEAR }, `+=${HOLD}`)
+    .call(sound, [false], SOUND_IN)
+    .call(sound, [true], SOUND_OUT);
 }

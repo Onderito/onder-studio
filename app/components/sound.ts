@@ -8,15 +8,19 @@
  *   repart avec le son activé.
  * - playClick() : le clic du site, joué avec la Web Audio API (aucune latence), une hauteur
  *   légèrement différente à chaque fois (±3 %) pour qu'on ne sente pas la répétition.
+ * - playPaper() : le froissement de papier au survol de la photo de profil, à l'endroit ou à l'envers.
  */
 
 import { useSyncExternalStore } from "react";
 
 // Nouvelle clé : l'ancien réglage, gardé pour toujours (localStorage), ne compte plus.
 const STORAGE_KEY = "onder-sound-visit";
-const CLICK_SRC = "/audio/ui/click.wav";
-/** Volume du clic : il doit se sentir plus que s'entendre. */
-const CLICK_VOLUME = 0.35;
+/** Fichier et volume de chaque son : ils doivent se sentir plus que s'entendre. */
+const SOUNDS = {
+  click: { src: "/audio/ui/click.wav", volume: 0.35 },
+  paper: { src: "/audio/ui/papier.wav", volume: 0.3 },
+};
+type Name = keyof typeof SOUNDS;
 
 // --- Réglage global -------------------------------------------------------------------------
 
@@ -55,53 +59,80 @@ export function useSoundOn() {
   );
 }
 
-// --- Clic -----------------------------------------------------------------------------------
+// --- Lecture --------------------------------------------------------------------------------
 
 let ctx: AudioContext | null = null;
-let buffer: AudioBuffer | null = null;
-let loading: Promise<void> | null = null;
+const buffers: Partial<Record<Name, AudioBuffer>> = {};
+let paperBack: AudioBuffer | undefined; // le papier à l'envers
+const loading: Partial<Record<Name, Promise<void>>> = {};
 
-/** Charge et décode le son à l'avance (sans démarrer d'AudioContext, interdit avant un geste). */
-function preload() {
-  loading ??= fetch(CLICK_SRC)
+/** Le même son, à l'envers. */
+function reversed(buffer: AudioBuffer) {
+  const { length, numberOfChannels, sampleRate } = buffer;
+  const back = new AudioBuffer({ length, numberOfChannels, sampleRate });
+  for (let c = 0; c < numberOfChannels; c++) back.copyToChannel(buffer.getChannelData(c).slice().reverse(), c);
+  return back;
+}
+
+/** Charge et décode un son à l'avance (sans démarrer d'AudioContext, interdit avant un geste). */
+function preload(name: Name) {
+  loading[name] ??= fetch(SOUNDS[name].src)
     .then((r) => r.arrayBuffer())
     .then((data) => new OfflineAudioContext(1, 1, 44100).decodeAudioData(data))
     .then((decoded) => {
-      buffer = decoded;
+      buffers[name] = decoded;
+      if (name === "paper") paperBack = reversed(decoded);
     })
     .catch(() => {
-      loading = null; // on réessaiera au prochain clic
+      delete loading[name]; // on réessaiera la prochaine fois
     });
-  return loading;
+  return loading[name];
 }
+/** Avec une vraie souris seulement : au doigt, il n'y a pas de survol. */
+const canHover = () => window.matchMedia("(hover: hover)").matches;
 if (typeof window !== "undefined") {
-  // Dès que la page est calme, pour que le premier clic sonne tout de suite.
-  if ("requestIdleCallback" in window) requestIdleCallback(() => preload(), { timeout: 2000 });
-  else setTimeout(preload, 500);
+  // Dès que la page est calme, pour que le premier son parte tout de suite.
+  const preloadAll = () => {
+    void preload("click");
+    if (canHover()) void preload("paper");
+  };
+  if ("requestIdleCallback" in window) requestIdleCallback(preloadAll, { timeout: 2000 });
+  else setTimeout(preloadAll, 500);
+}
+
+/** Démarre l'AudioContext. À appeler dans un geste, sinon le navigateur le bloque. */
+function unlock() {
+  ctx ??= new AudioContext();
+  if (ctx.state === "suspended") void ctx.resume();
+  return ctx;
+}
+
+function play(ctx: AudioContext, name: Name, buffer = buffers[name]) {
+  if (!buffer) return;
+  const source = ctx.createBufferSource();
+  source.buffer = buffer;
+  source.playbackRate.value = 0.97 + Math.random() * 0.06;
+  const gain = ctx.createGain();
+  gain.gain.value = SOUNDS[name].volume;
+  source.connect(gain).connect(ctx.destination);
+  source.start();
 }
 
 /** Joue le clic (si le son est activé). À appeler dans un geste : pointerdown, clic, touche. */
 export function playClick() {
   if (!soundOn) return;
-  // L'AudioContext naît dans le geste (sinon le navigateur le bloque).
-  ctx ??= new AudioContext();
-  if (ctx.state === "suspended") ctx.resume();
+  const audio = unlock();
   // Pas encore chargé (tout premier clic, très tôt) : on le joue dès qu'il est prêt.
-  if (!buffer) {
-    preload().then(() => buffer && play(ctx!, buffer));
-    return;
-  }
-  play(ctx, buffer);
+  if (buffers.click) play(audio, "click");
+  else void preload("click").then(() => play(audio, "click"));
 }
 
-function play(ctx: AudioContext, buffer: AudioBuffer) {
-  const source = ctx.createBufferSource();
-  source.buffer = buffer;
-  source.playbackRate.value = 0.97 + Math.random() * 0.06;
-  const gain = ctx.createGain();
-  gain.gain.value = CLICK_VOLUME;
-  source.connect(gain).connect(ctx.destination);
-  source.start();
+/**
+ * Joue le froissement de papier (si le son est activé). Un survol n'est pas un geste pour le navigateur :
+ * il reste muet tant qu'on n'a pas cliqué une première fois dans la page. Rien n'est gardé pour plus tard.
+ */
+export function playPaper(reverse = false) {
+  if (soundOn && ctx?.state === "running") play(ctx, "paper", reverse ? paperBack : buffers.paper);
 }
 
 // --- Clic automatique sur les éléments [data-click-sound] -----------------------------------
@@ -123,6 +154,8 @@ export function installClickSounds() {
     if (e.pointerType !== "touch" && e.button === 0 && target(e)) playClick();
   };
   const onClick = (e: MouseEvent) => {
+    // Le premier clic, où qu'il soit (dont « Entrer avec le son »), autorise les sons de survol.
+    if (canHover()) unlock();
     if (!target(e)) return;
     if (e.detail === 0 || lastPointerType === "touch") playClick();
   };
