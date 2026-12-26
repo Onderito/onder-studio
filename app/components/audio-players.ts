@@ -16,14 +16,15 @@ export interface TrackPlayer {
 /** Gestes qui autorisent le navigateur à lancer du son. */
 const GESTURES = ["pointerdown", "keydown", "touchend"] as const;
 
-/** Fichier audio hébergé dans public/. */
+/** Fichier audio hébergé dans public/. Sans fichier (null), le lecteur existe mais ne joue rien. */
 export class FilePlayer implements TrackPlayer {
   level = 0;
-  private audio: HTMLAudioElement;
+  private audio: HTMLAudioElement | null = null;
   /** Vrai tant qu'on veut que la musique joue (même si le navigateur l'a bloquée). */
   private wanted = false;
 
-  constructor(src: string) {
+  constructor(src: string | null) {
+    if (!src) return;
     this.audio = new Audio(src);
     this.audio.loop = true;
     this.audio.preload = "none"; // chargé en streaming au premier play()
@@ -31,6 +32,7 @@ export class FilePlayer implements TrackPlayer {
   }
 
   play() {
+    if (!this.audio) return;
     this.wanted = true;
     // Sans interaction préalable (page ouverte directement, rechargée…), le navigateur
     // refuse la lecture : on réessaie au premier clic ou à la première touche.
@@ -39,10 +41,10 @@ export class FilePlayer implements TrackPlayer {
   pause() {
     this.wanted = false;
     this.stopRetry();
-    this.audio.pause();
+    this.audio?.pause();
   }
   applyLevel() {
-    this.audio.volume = this.level;
+    if (this.audio) this.audio.volume = this.level;
   }
   destroy() {
     this.pause();
@@ -50,7 +52,7 @@ export class FilePlayer implements TrackPlayer {
 
   private retry = () => {
     this.stopRetry();
-    if (this.wanted) this.audio.play().catch(() => this.retryOnGesture());
+    if (this.wanted) this.audio?.play().catch(() => this.retryOnGesture());
   };
   private retryOnGesture() {
     GESTURES.forEach((g) =>
