@@ -5,7 +5,6 @@
 const FILES = {
   entree: ["entree"], // le clic sur « Entrer avec le son »
   tic: ["tic1", "tic2", "tic3", "tic4"], // une frappe, prise au hasard parmi les quatre
-  apparait: ["apparait"], // le portrait devient net
   range: ["range"], // la photo se range
 };
 type Name = keyof typeof FILES;
@@ -41,7 +40,7 @@ export function createEntrySound(): EntrySound {
       ctx = audio;
       out = audio.createGain();
       out.gain.value = VOLUME;
-      // Limiteur : les frappes serrées du recul s'additionnent, il évite la saturation.
+      // Limiteur : les frappes serrées de la phrase s'additionnent, il évite la saturation.
       out.connect(audio.createDynamicsCompressor()).connect(audio.destination);
       void audio.resume();
       const decode = async (file: ReturnType<typeof load>) => {

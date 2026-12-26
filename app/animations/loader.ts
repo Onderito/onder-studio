@@ -22,10 +22,9 @@ const LAND_EASE = "power1.in";
 // Les lettres deviennent la vraie photo pendant cette première part du rangement, tant qu'elle est grande.
 const PHOTO_FADE = 0.5;
 
-// Sons : écart entre deux frappes pendant la phrase, volume, puis nombre de frappes pendant le recul.
+// Sons : écart entre deux frappes pendant la phrase, et volume. Le recul est silencieux.
 const TYPE_GAP = 0.055;
 const TYPE_VOLUME = 0.3;
-const GRAIN = 64;
 // ────────────────────────────────────────────────────────────────────
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -80,16 +79,10 @@ export function playEntry(
     tl.call(() => sound.play("tic", { volume, rate: 0.95 + hash(i + 3) * 0.2 }), undefined, lerp(start, end, u) + jitter);
   }
 
-  // 3. On recule, le portrait devient net. Les frappes se resserrent et s'adoucissent.
+  // 3. On recule, le portrait devient net, sans aucun son.
   tl.to(state, { zoom: 0, duration: BACK, ease: "power3.inOut" }, back)
     .to(state, { dim: 0, duration: BACK * 0.7 }, back + 0.1)
-    .to(state, { sharp: 1, duration: BACK * 0.6, ease: "power1.in" }, back + BACK * 0.38)
-    .call(() => sound.play("apparait", { volume: 0.8 }), undefined, back + BACK * 0.93);
-  for (let i = 0; i < GRAIN; i++) {
-    const u = i / (GRAIN - 1);
-    const options = { volume: lerp(0.5, 0.1, u), rate: 0.85 + hash(i) * 0.5, pan: (hash(i + 50) - 0.5) * 1.4 * u };
-    tl.call(() => sound.play("tic", options), undefined, back + 0.1 + BACK * 0.9 * u ** 0.55);
-  }
+    .to(state, { sharp: 1, duration: BACK * 0.6, ease: "power1.in" }, back + BACK * 0.38);
 
   // 4. Il se range à la place de la photo de profil, et la page apparaît autour.
   tl.call(() => window.scrollTo(0, 0), undefined, land)
