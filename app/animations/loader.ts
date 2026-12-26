@@ -11,7 +11,7 @@ const WORD = 0.45;
 // Temps de lecture, une fois la phrase complète.
 const READ = 0.7;
 // On reste sur place : à chaque frappe, des lettres partent et le visage apparaît.
-const FACE = 0.6;
+const FACE = 0.85;
 // Puis l'image va se ranger à la place de la photo de profil. Elle accélère et s'arrête net :
 // une fin en douceur se voit comme une photo qui corrige sa taille, surtout sur mobile.
 const LAND = 0.55;
