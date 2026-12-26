@@ -15,13 +15,14 @@ const BACK = 1.2;
 // Petite pause sur le portrait net.
 const HOLD = 0.15;
 // Le portrait va se ranger à la place de la photo de profil.
-const LAND = 1.1;
-// La page commence à apparaître à cette part du rangement (0 à 1), quand la photo ne bouge plus.
-const REVEAL_AT = 0.86;
+const LAND = 0.95;
+// Courbe : il accélère et s'arrête net sur le clic. Une fin en douceur (« out ») se voit comme une
+// photo qui corrige sa taille, surtout sur mobile où elle rétrécit presque sur place.
+const LAND_EASE = "power1.in";
+// Une fois posée, le cadre blanc de la photo apparaît.
+const FRAME = 0.3;
 // Les lettres deviennent la vraie photo pendant cette première part du rangement, tant qu'elle est grande.
 const PHOTO_FADE = 0.5;
-// Petit clic quand la photo se pose (0 à 1).
-const SOUND_AT = 0.86;
 
 // Sons : écart entre deux frappes pendant la phrase, volume, puis nombre de frappes pendant le recul.
 const TYPE_GAP = 0.055;
@@ -60,7 +61,7 @@ export function playEntry(
   const end = phrase[phrase.length - 1].at + WORD;
   const back = end + READ;
   const land = back + BACK + HOLD;
-  const reveal = land + LAND * REVEAL_AT;
+  const placed = land + LAND;
 
   const tl = gsap.timeline({ onUpdate: draw, onComplete });
   sound.play("entree");
@@ -94,14 +95,16 @@ export function playEntry(
 
   // 4. Il se range à la place de la photo de profil, et la page apparaît autour.
   tl.call(() => window.scrollTo(0, 0), undefined, land)
-    .to(state, { land: 1, duration: LAND, ease: "power3.inOut" }, land)
+    .to(state, { land: 1, duration: LAND, ease: LAND_EASE }, land)
     .to(state, { photo: 1, duration: LAND * PHOTO_FADE, ease: "sine.inOut" }, land)
-    .call(onReveal, undefined, reveal)
-    .call(() => sound.play("range", { volume: 0.7 }), undefined, land + LAND * SOUND_AT);
-  // À l'arrivée, la photo de la page est exactement sous celle du canvas : l'échange ne se voit pas.
-  if (avatar) tl.set(avatar, { opacity: 1 }, land + LAND);
-  tl.to(canvas, { opacity: 0, duration: 0.15 }, land + LAND + 0.05);
-  if (guides.length) tl.to(guides, { opacity: 1, duration: 0.6 }, reveal);
+    // Posée : le clic, puis la page apparaît autour. La photo ne bouge plus.
+    .call(() => sound.play("range", { volume: 0.7 }), undefined, placed)
+    .call(onReveal, undefined, placed)
+    .to(state, { frame: 1, duration: FRAME, ease: "none" }, placed);
+  if (guides.length) tl.to(guides, { opacity: 1, duration: 0.6 }, placed);
+  // La photo de la page est exactement sous celle du canvas : l'échange ne se voit pas.
+  if (avatar) tl.set(avatar, { opacity: 1 }, placed + FRAME);
+  tl.to(canvas, { opacity: 0, duration: 0.15 }, placed + FRAME + 0.05);
   return tl;
 }
 

@@ -25,8 +25,6 @@ const SPRITE_STEP = 1.2;
 const PHOTO_RADIUS = 8;
 // Sa bordure (la même que sur la page).
 const PHOTO_BORDER = "rgba(110,111,111,0.2)";
-// Le cadre blanc de la photo apparaît à partir de cette part du trajet (0 à 1).
-const FRAME_FROM = 0.75;
 // ────────────────────────────────────────────────────────────────────
 
 /** Tout ce que GSAP anime. */
@@ -43,6 +41,8 @@ export type AsciiState = {
   land: number;
   /** 0 = lettres, 1 = vraie photo. */
   photo: number;
+  /** 1 = le cadre de la photo (fond blanc, bordure) est visible. */
+  frame: number;
   /** Côté et centre du portrait au repos, en px. */
   size: number;
   cx: number;
@@ -123,6 +123,7 @@ export function createAsciiPortrait(
     dim: 0,
     land: 0,
     photo: 0,
+    frame: 0,
     size: 0,
     cx: 0,
     cy: 0,
@@ -253,21 +254,37 @@ export function createAsciiPortrait(
   function drawLanding(context: CanvasRenderingContext2D) {
     const target = avatar()?.getBoundingClientRect();
     const t = target ? state.land : 0;
-    const end = target ?? { left: 0, top: 0, width: state.size, height: state.size };
+    // Place finale calée sur les pixels de l'écran, comme la photo de la page.
+    const snap = (v: number) => Math.round(v * dpr) / dpr;
+    const end = target
+      ? {
+          left: snap(target.left),
+          top: snap(target.top),
+          width: snap(target.right) - snap(target.left),
+          height: snap(target.bottom) - snap(target.top),
+        }
+      : { left: 0, top: 0, width: state.size, height: state.size };
     // Taille divisée régulièrement (et non soustraite) : à l'œil, la vitesse du rétrécissement est constante.
     const width = state.size * (end.width / state.size) ** t;
     const height = width * (1 + (end.height / end.width - 1) * t);
     // La position suit la taille : tout converge vers le même point, comme un seul zoom.
     const way = t === 0 ? 0 : (state.size - width) / (state.size - end.width);
-    // Une fois rangée, la photo est calée sur les pixels de l'écran, comme celle de la page.
-    const snap = (v: number) => (t === 1 ? Math.round(v * dpr) / dpr : v);
-    const x = snap(state.cx - state.size / 2 + (end.left - state.cx + state.size / 2) * way);
-    const y = snap(state.cy - state.size / 2 + (end.top - state.cy + state.size / 2) * way);
+    const x = state.cx - state.size / 2 + (end.left - state.cx + state.size / 2) * way;
+    const y = state.cy - state.size / 2 + (end.top - state.cy + state.size / 2) * way;
     const put = (images: HTMLCanvasElement[], alpha: number) => {
-      const image = images.findLast((s) => s.width >= Math.floor(width * dpr)) ?? images[0];
-      if (!image || alpha <= 0) return;
+      if (!images.length || alpha <= 0) return;
+      // Les deux versions les plus proches de la taille affichée, fondues l'une dans l'autre : passer
+      // d'un coup de l'une à l'autre change la netteté, et on croit voir la photo changer de taille.
+      const px = width * dpr;
+      const at = Math.max(0, images.findLastIndex((s) => s.width >= px - 0.5));
+      const large = images[at];
+      const small = images[at + 1];
       context.globalAlpha = alpha;
-      context.drawImage(image, x, y, snap(width), snap(height));
+      context.drawImage(large, x, y, width, height);
+      if (!small) return;
+      const mix = 1 - Math.log(px / small.width) / Math.log(large.width / small.width);
+      context.globalAlpha = alpha * Math.min(1, Math.max(0, mix));
+      context.drawImage(small, x, y, width, height);
     };
     // Suffisant ici, les images sont déjà prêtes à la bonne taille (« high » ferait saccader).
     context.imageSmoothingQuality = "low";
@@ -276,8 +293,7 @@ export function createAsciiPortrait(
     context.roundRect(x, y, width, height, (width / end.width) * PHOTO_RADIUS);
     context.clip();
     put(photo, state.photo);
-    // Le cadre blanc n'apparaît qu'en fin de course : en grand, on ne voit que le visage.
-    put(framed, Math.max(0, (t - FRAME_FROM) / (1 - FRAME_FROM)));
+    put(framed, state.frame);
     context.restore();
     put(still, photo.length ? 1 - state.photo : 1);
     context.globalAlpha = 1;
