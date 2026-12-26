@@ -14,26 +14,15 @@ const READ = 0.7;
 const BACK = 1.05;
 // Puis il va se ranger à la place de la photo de profil, dans le même élan. Il accélère et s'arrête net :
 // une fin en douceur se voit comme une photo qui corrige sa taille, surtout sur mobile.
-const LAND = 0.95;
+const LAND = 0.4;
 // Vitesse gardée au passage sur le portrait net : 0 = il s'arrête, plus haut = il file.
 const THROUGH = 1.7;
 // Les lettres deviennent la vraie photo pendant cette première part du rangement, tant qu'elle est grande.
 const PHOTO_FADE = 0.5;
 
-// Sons : écart entre deux frappes pendant la phrase, et volume.
+// Sons : écart entre deux frappes, et volume. Les mêmes frappes accompagnent la phrase, puis le recul à l'envers.
 const TYPE_GAP = 0.055;
 const TYPE_VOLUME = 0.3;
-// Sons du recul : le même bruit, quelques fois, qui s'espace. Pour chaque fois, son moment (secondes) et son volume.
-const BACK_TOUCHES = [
-  [0.21, 0.5],
-  [0.39, 0.42],
-  [0.53, 0.34],
-  [0.68, 0.26],
-  [0.89, 0.18],
-];
-// Hauteur de la première (1 = d'origine, plus bas = plus grave), et ce que chaque suivante perd.
-const BACK_RATE = 0.95;
-const BACK_RATE_STEP = 0.04;
 // ────────────────────────────────────────────────────────────────────
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -85,23 +74,30 @@ export function playEntry(
   const tl = gsap.timeline({ onUpdate: draw, onComplete });
   sound.play("entree");
 
+  /** Des frappes régulières entre deux moments. `reverse` : dans l'autre sens, elles finissent en douceur. */
+  const type = (from: number, to: number, reverse = false) => {
+    const strokes = Math.round((to - from) / TYPE_GAP);
+    for (let i = 0; i <= strokes; i++) {
+      const n = reverse ? strokes - i : i;
+      const u = n / strokes;
+      const jitter = i && i < strokes ? (hash(n + 70) - 0.5) * 0.018 : 0;
+      const volume = TYPE_VOLUME * Math.min(1, u * 5 + 0.4) * (1 - u * 0.35) * (0.8 + hash(n + 9) * 0.4);
+      const options = { volume, rate: 0.95 + hash(n + 3) * 0.2 };
+      tl.call(() => sound.play("frappe", options), undefined, lerp(from, to, i / strokes) + jitter);
+    }
+  };
+
   // 1. Les boutons s'effacent, on plonge dans les lettres.
   tl.to(buttons, { autoAlpha: 0, duration: 0.15 }, 0)
     .to(state, { hole: 0, duration: 0.35 }, 0)
     .to(state, { zoom: 1, duration: DIVE, ease: "power2.inOut" }, 0)
     .to(state, { dim: 1, duration: 0.5 }, 0.1);
 
-  // 2. La phrase s'écrit, avec un seul bruit de frappe du premier au dernier mot.
+  // 2. La phrase s'écrit, avec un bruit de frappe régulier du premier au dernier mot.
   phrase.forEach(({ at }, i) => tl.to(state.words[i], { p: 1, duration: WORD, ease: "none" }, at));
-  const strokes = Math.round((end - start) / TYPE_GAP);
-  for (let i = 0; i <= strokes; i++) {
-    const u = i / strokes;
-    const jitter = i && i < strokes ? (hash(i + 70) - 0.5) * 0.018 : 0;
-    const volume = TYPE_VOLUME * Math.min(1, u * 5 + 0.4) * (1 - u * 0.35) * (0.8 + hash(i + 9) * 0.4);
-    tl.call(() => sound.play("frappe", { volume, rate: 0.95 + hash(i + 3) * 0.2 }), undefined, lerp(start, end, u) + jitter);
-  }
+  type(start, end);
 
-  // 3. On recule, le portrait devient net, avec quelques frappes qui s'espacent.
+  // 3. On recule, le portrait devient net, avec les frappes de la phrase à l'envers.
   const zoomPath = Math.log(state.zoomMax);
   const landPath = Math.log(state.size / (avatar?.offsetWidth || 50));
   // Bornée : au-delà, le zoom repartirait en arrière avant de reculer.
@@ -109,10 +105,7 @@ export function playEntry(
   tl.to(state, { zoom: 0, duration: BACK, ease: arriveAt(speed, zoomPath, BACK) }, back)
     .to(state, { dim: 0, duration: BACK * 0.7 }, back + 0.1)
     .to(state, { sharp: 1, duration: BACK * 0.6, ease: "power1.in" }, back + BACK * 0.38);
-  BACK_TOUCHES.forEach(([at, volume], i) => {
-    const options = { volume, rate: BACK_RATE - i * BACK_RATE_STEP, pan: i % 2 ? 0.25 : -0.25 };
-    tl.call(() => sound.play("frappe", options), undefined, back + at);
-  });
+  type(back, land - TYPE_GAP, true);
 
   // 4. Il se range à la place de la photo de profil, et la page apparaît autour.
   tl.call(() => window.scrollTo(0, 0), undefined, land)
