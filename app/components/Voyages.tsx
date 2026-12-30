@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { prefersReducedMotion, useGSAP } from "../animations/gsap";
@@ -105,7 +105,6 @@ export default function Voyages() {
    *  bascule déjà terminée, ne doit jamais toucher à la suivante. */
   const switchId = useRef(0);
   const safety = useRef(0);
-  useEffect(() => () => window.clearTimeout(safety.current), []);
 
   /** Fin d'une bascule (seulement si c'est bien la bascule en cours). */
   const endSwitch = useCallback((id: number) => {
@@ -152,6 +151,15 @@ export default function Voyages() {
     },
     { scope: stage, dependencies: [mode] },
   );
+
+  // --- Page quittée : Next la garde en mémoire, cachée, et la ressort telle quelle au retour. On la
+  //     laisse donc propre, même en pleine bascule : photos visibles, aucune copie, rien en attente.
+  //     À garder après le useGSAP ci-dessus : en partant, il annule showStage et rend la page transparente.
+  const leave = useCallback(() => {
+    endSwitch(switchId.current);
+    recover();
+  }, [endSwitch, recover]);
+  useLayoutEffect(() => leave, [leave]);
 
   const onActiveChange = useCallback((i: number) => {
     current.current = i;
