@@ -20,6 +20,10 @@ const fr = {
   scrollHint: "Tu peux scroll ;)",
   dragHint: "Glisse pour explorer ;)",
   open: "Ouvrir",
+  // Projets clients
+  clientProject: "Projet client",
+  visitSite: "Voir le site",
+  newTab: "nouvel onglet",
   // Explorations
   personalExploration: "Exploration personnelle",
   startingPoint: "Le point de départ",
@@ -68,6 +72,9 @@ const en: typeof fr = {
   scrollHint: "You can scroll ;)",
   dragHint: "Drag to explore ;)",
   open: "Open",
+  clientProject: "Client project",
+  visitSite: "Visit the site",
+  newTab: "new tab",
   personalExploration: "Personal exploration",
   startingPoint: "The starting point",
   choices: "My choices",

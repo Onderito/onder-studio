@@ -34,6 +34,8 @@ export type Exploration = {
   }[];
   /** Ce que j'en retiens. */
   takeaway: string[];
+  /** Projet client : l'adresse de son site en ligne (absent pour une exploration). */
+  site?: string;
 };
 
 /** Image (ou emplacement réservé) avec ses textes dans les deux langues. */
@@ -42,7 +44,7 @@ type ImageData =
   | { placeholder: L; ratio: number };
 
 /** La même exploration, avec ses textes dans les deux langues. */
-type ExplorationData = {
+export type ExplorationData = {
   slug: string;
   title: string;
   mark: string;
@@ -53,6 +55,7 @@ type ExplorationData = {
   context: L<string[]>;
   choices: { title: L; text: L; image: ImageData; note?: L }[];
   takeaway: L<string[]>;
+  site?: string;
 };
 
 const same = (s: string): L => ({ fr: s, en: s });
@@ -225,9 +228,9 @@ const data: ExplorationData[] = [
 const image = (i: ImageData, lang: Locale): ExplorationImage =>
   "src" in i ? { ...i, alt: i.alt[lang] } : { ...i, placeholder: i.placeholder[lang] };
 
-/** Les explorations avec leurs textes dans une langue. */
-export function explorationsIn(lang: Locale): Exploration[] {
-  return data.map((e) => ({
+/** Des explorations (ou des projets clients, voir projects.ts) avec leurs textes dans une langue. */
+export function inLang(list: ExplorationData[], lang: Locale): Exploration[] {
+  return list.map((e) => ({
     slug: e.slug,
     title: e.title,
     mark: e.mark,
@@ -243,8 +246,11 @@ export function explorationsIn(lang: Locale): Exploration[] {
       note: c.note?.[lang],
     })),
     takeaway: e.takeaway[lang],
+    site: e.site,
   }));
 }
+
+export const explorationsIn = (lang: Locale) => inLang(data, lang);
 
 /** Tous les slugs (pages générées à l'avance). */
 export const explorationSlugs = data.map((e) => e.slug);

@@ -27,8 +27,8 @@ export default function ProjectList({
   onOpen,
 }: {
   items: ProjectItem[];
-  /** Clic sur un projet qui a une page : l'ouvrir dans un panneau plutôt que d'y naviguer
-   *  (le lien reste valable pour ⌘-clic / nouvel onglet). */
+  /** Clic sur un projet : l'ouvrir dans un panneau plutôt que de suivre son lien
+   *  (le lien, vers une page ou un site client, reste valable pour ⌘-clic / nouvel onglet). */
   onOpen?: (item: ProjectItem) => void;
 }) {
   const { bar, moveTo, listProps } = useHoverBar<HTMLLIElement>();
@@ -50,20 +50,16 @@ export default function ProjectList({
         <li key={p.title}>
           <a
             href={p.href ?? "#"}
-            // Clic sonore sur ce qui reste sur le site (pas les sites clients, qui ouvrent un onglet).
-            data-click-sound={p.href && !p.href.startsWith("http") ? "" : undefined}
+            // Clic sonore sur ce qui reste sur le site (pas un lien direct vers un site client).
+            data-click-sound={p.href && (onOpen || !p.href.startsWith("http")) ? "" : undefined}
             onClick={(e) => {
-              if (!onOpen || !p.href || p.href.startsWith("http")) return;
+              if (!onOpen || !p.href) return;
               if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0)
                 return;
               e.preventDefault();
               onOpen(p);
             }}
-            aria-haspopup={
-              onOpen && p.href && !p.href.startsWith("http")
-                ? "dialog"
-                : undefined
-            }
+            aria-haspopup={onOpen && p.href ? "dialog" : undefined}
             // Sites clients : ouverts dans un nouvel onglet, pour ne pas quitter le portfolio.
             {...(p.href?.startsWith("http")
               ? { target: "_blank", rel: "noreferrer" }

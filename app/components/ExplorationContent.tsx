@@ -1,4 +1,5 @@
-/* Contenu d'une exploration : utilisé par sa page et par le panneau qui s'ouvre depuis l'accueil. */
+/* Contenu d'une exploration ou d'un projet client : utilisé par la page d'une exploration et par les
+   panneaux qui s'ouvrent depuis l'accueil. */
 import Image from "next/image";
 import type { Exploration, ExplorationImage } from "../content/explorations";
 import { ui } from "../content/ui";
@@ -68,6 +69,17 @@ function Bullet() {
   );
 }
 
+/** Lien vers le site du client, dans un nouvel onglet pour ne pas quitter le portfolio. */
+function SiteLink({ href, lang, className }: { href: string; lang: Locale; className: string }) {
+  const t = ui[lang];
+  return (
+    <a href={href} target="_blank" rel="noreferrer" data-click-sound className={className}>
+      {t.visitSite}
+      <span className="sr-only"> ({t.newTab})</span>
+    </a>
+  );
+}
+
 /**
  * Le point de départ, mes choix (un bloc par décision, avec son image et une annotation en
  * marge), ce que j'en retiens. `revealAttr` : l'attribut qui fait apparaître chaque bloc
@@ -90,7 +102,7 @@ export default function ExplorationContent({
     <>
       {/* Présentation */}
       <section {...reveal} className="mt-[120px] flex flex-col">
-        <p className="text-muted">{t.personalExploration}</p>
+        <p className="text-muted">{e.site ? t.clientProject : t.personalExploration}</p>
         <h1 className="mt-[2px] font-medium text-foreground">{e.title}</h1>
         <p className="mt-2 max-w-[660px] text-muted">{e.intro}</p>
         {/* Infos du projet */}
@@ -102,6 +114,13 @@ export default function ExplorationContent({
             </div>
           ))}
         </dl>
+        {e.site && (
+          <SiteLink
+            href={e.site}
+            lang={lang}
+            className="mt-8 self-start text-accent underline decoration-from-font [text-underline-position:from-font] transition-opacity duration-300 ease-[var(--ease-power2-out)] hover:opacity-70"
+          />
+        )}
       </section>
 
       <figure {...reveal} className="mt-12">
@@ -158,6 +177,17 @@ export default function ExplorationContent({
             </p>
           ))}
         </section>
+      )}
+
+      {/* Projet client : la suite se passe sur son site */}
+      {e.site && (
+        <div {...reveal} className="mt-24 flex">
+          <SiteLink
+            href={e.site}
+            lang={lang}
+            className="flex h-[42px] min-w-[150px] items-center justify-center whitespace-nowrap rounded-[4px] bg-accent px-4 py-[10px] text-white transition-colors duration-300 ease-[var(--ease-power2-out)] hover:bg-[color-mix(in_srgb,var(--color-accent),var(--color-foreground)_25%)]"
+          />
+        </div>
       )}
     </>
   );

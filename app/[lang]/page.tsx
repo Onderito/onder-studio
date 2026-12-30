@@ -7,7 +7,7 @@ import LegalLink from "../components/LegalLink";
 import Logo from "../components/Logo";
 import PageReveal from "../components/PageReveal";
 import PixelHover from "../components/PixelHover";
-import ProjectList, { type ProjectItem } from "../components/ProjectList";
+import ClientProjectList from "../components/ClientProjectList";
 import ServiceList from "../components/ServiceList";
 import ExplorationList from "../components/ExplorationList";
 import { hasLocale, localePath } from "../i18n";
@@ -55,8 +55,6 @@ const copy = {
         Des sites <Hl>dessinés et développés</Hl> de bout en bout. Le mieux, c’est encore d’<Hl>aller les voir</Hl>.
       </>
     ),
-    muses: "Institut de beauté, site vitrine et prise de rendez-vous.",
-    kokolimo: "Chauffeur privé sur la Côte d’Azur.",
     contact: "Pour me contacter",
     explorationsTitle: "Explorations personnelles",
     explorationsText: (
@@ -107,8 +105,6 @@ const copy = {
         Websites <Hl>designed and built</Hl> from start to finish. The best thing is to <Hl>go and see them</Hl>.
       </>
     ),
-    muses: "Beauty salon, showcase site and online booking.",
-    kokolimo: "Private driver on the French Riviera.",
     contact: "To contact me",
     explorationsTitle: "Personal explorations",
     explorationsText: (
@@ -142,12 +138,6 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
   const { lang } = await params;
   if (!hasLocale(lang)) notFound();
   const c = copy[lang];
-
-  // Projets : titre + mini description (les captures restent dans public/images pour plus tard).
-  const clientProjects: ProjectItem[] = [
-    { title: "Maison des Muses", description: c.muses, mark: "MDM", image: "/images/projets/maison-des-muses.webp", href: "https://www.maisondesmuses-julia.com/" },
-    { title: "Kokolimo", description: c.kokolimo, mark: "KL", image: "/images/projets/kokolimo.webp", href: "https://kokolimo.com/" },
-  ];
 
   return (
     <main className="relative mx-auto w-full max-w-[808px] px-4 pb-[34px] pt-6 md:pl-[18px] md:pr-3">
@@ -229,7 +219,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
           <h2 className="font-medium text-foreground">{c.projectsTitle}</h2>
           <p className="mt-2 max-w-[652px] text-muted">{c.projectsText}</p>
           <div className="mt-[14px]">
-            <ProjectList items={clientProjects} />
+            <ClientProjectList />
           </div>
         </section>
 
